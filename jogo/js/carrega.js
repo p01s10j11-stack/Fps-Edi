@@ -6,7 +6,10 @@ function mostrar(min=0,texto){
  let d=0;for(const a of baixando.values())d+=a.f*a.w;
  pct=Math.max(pct,min,Math.floor(d/TOTAL*80+feitos/7*15));
  if($('cb')){$('cb').style.transform=`scaleX(${pct/100})`;$('cp').textContent=pct+'%';if(texto)$('ct').textContent=texto}}
+// espera o guardião de arquivos assumir, para já salvar no aparelho na primeira visita
+const sw=navigator.serviceWorker,guarda=!sw||sw.controller?null:new Promise(r=>{sw.addEventListener('controllerchange',r,{once:true});setTimeout(r,3000)});
 export async function baixa(url,tentativa=1){
+ await guarda;
  const a={f:0,w:url.includes('mapa')?27:7};baixando.set(url,a);
  try{const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error(`${r.status} ${url}`);
   const total=+r.headers.get('content-length')||a.w*1048576,leitor=r.body.getReader(),partes=[];let n=0;

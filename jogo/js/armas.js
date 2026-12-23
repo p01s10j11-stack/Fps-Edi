@@ -30,6 +30,13 @@ export async function base(gl,n){const s=(await gl.loadAsync(`modelos/${n}.glb`)
  const b=new THREE.Box3().setFromObject(s,true),k=1.75/(b.max.y-b.min.y),c=b.getCenter(v());
  s.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material.metalness=0;o.material.roughness=.9}});
  const g=new THREE.Group();g.add(s);g.scale.setScalar(k);g.position.set(-c.x*k,-b.min.y*k,-c.z*k);const h=new THREE.Group();h.add(g);return h}
+// versão leve para os NPCs no celular: mesmos vértices e ossos, bem menos triângulos
+export async function leve(molde){try{
+ const{MeshoptSimplifier:S}=await import('https://cdn.jsdelivr.net/npm/meshoptimizer@0.21.0/meshopt_simplifier.module.js');await S.ready;
+ const m=clone(molde);m.traverse(o=>{if(!o.isMesh||!o.geometry.index)return;const g=o.geometry,p=g.attributes.position,I=Uint32Array.from(g.index.array),P=new Float32Array(p.count*3);
+  for(let i=0;i<p.count;i++)P.set([p.getX(i),p.getY(i),p.getZ(i)],i*3);
+  const[r]=S.simplify(I,P,3,Math.floor(I.length*.3/3)*3,.04),n=new THREE.BufferGeometry();for(const k in g.attributes)n.setAttribute(k,g.attributes[k]);n.setIndex(new THREE.BufferAttribute(r,1));o.geometry=n});
+ return m}catch(e){console.warn('NPC leve indisponível',e);return molde}}
 export const NOMES=['Black Ops','Keegan','CS FBI'];
 // onde a mão direita segura cada arma, no espaço do personagem (1,75 m, olhando para -Z)
 const PEGADA=[[.06,1.37,-.4],[.13,1.23,-.24],[.13,1.25,-.22]];

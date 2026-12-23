@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {PRE,ITENS,MODOS} from './config.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
-import {ARMAS,NOMES,arma,MODELOS,base,personagem,fuzilDe,maos} from './armas.js';
+import {ARMAS,NOMES,arma,MODELOS,base,personagem,fuzilDe,maos,leve} from './armas.js';
 import {entrar} from './net.js';
 import {dados as bake,aplicarLuz} from './luz.js';
 import {olho,suave} from './mira.js';
 import {otimizar,visiveis,contagem} from './otim.js';
-import {impostores,sombra,porSombra,oclusor,bracos} from './extra.js';
+import {impostores,sombra,porSombra,oclusor,bracos,corpo} from './extra.js';
 import './atualiza.js';
 import {quadro,periodo} from './ritmo.js';
 import {texturas} from './texturas.js';
@@ -45,14 +45,15 @@ criarClarao(cam);
 const names=['Você','Falcão','Lobo','Víbora','Corvo','Urso','Tigre','Águia'];
 const equipar=i=>{qual=(i+ARMAS.length)%ARMAS.length;const a=ARMAS[qual];W.weapon(a.mag,a.cool,a.dano,a.rec);[...$('armas').children].forEach((b,k)=>b.classList.toggle('on',k===qual));if(!armas.length)return;A=armas[qual];vm.clear();vm.add(A.vm);A.mixer.stopAllAction();A.acts.parado.reset().play()};
 let bots=[],avatares=[],meu=0;try{meu=Math.max(0,Math.min(2,+localStorage.getItem('char')||0))}catch{}
-let armasFP=[];
+let armasFP=[],corpos=[];
 let montar=()=>{};
 const gun=(async()=>{const[as,ms]=await Promise.all([Promise.all(ARMAS.map(a=>arma(gl,a).then(andamento))),Promise.all(MODELOS.map(n=>base(gl,n).then(andamento)))]);
  if(movel)for(const r of[...as.map(a=>a.cena),...ms])r.traverse(o=>{const m=o.material;if(o.isMesh&&!m.isMeshLambertMaterial)o.material=new THREE.MeshLambertMaterial({name:m.name,map:m.map,color:m.color,side:m.side,alphaTest:m.alphaTest,transparent:m.transparent,opacity:m.opacity})});
  armas=as;armas.forEach((a,i)=>a.olho=olho(a,i===2));const dados=armas.map(maos),fuzis=armas.map(fuzilDe);HUD.armas(fuzis,ARMAS);const rec=ARMAS.map(a=>a.rec);
- const criar=c=>{const p=personagem(ms[c],c,fuzis,dados,rec);p.g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(p.g);const s=sombra(scene),um=p.g.updateMatrixWorld;p.g.updateMatrixWorld=f=>{if(p.g.visible)um.call(p.g,f)};return{...p,c,s,oc:oclusor(scene),far:impostores.sprite(scene),bit:0,acc:0,x:0,z:0,w:0}};
+ const npc=movel?await Promise.all(ms.map(leve)):ms;
+ const criar=c=>{const p=personagem(npc[c],c,fuzis,dados,rec);p.g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(p.g);const s=sombra(scene),um=p.g.updateMatrixWorld;p.g.updateMatrixWorld=f=>{if(p.g.visible)um.call(p.g,f)};return{...p,c,s,oc:oclusor(scene),far:impostores.sprite(scene),bit:0,acc:0,x:0,z:0,w:0}};
  montar=()=>{for(const o of bots)scene.remove(o.g,o.oc,o.far,o.s);const outros=[0,1,2].filter(c=>c!==meu);bots=Array.from({length:7},(_,i)=>criar(outros[i%2]))};
- avatares=[0,1,2].map(criar);impostores.gerar(R,avatares);armasFP=ms.map(bracos);montar();equipar(qual)})();
+ avatares=[0,1,2].map(criar);impostores.gerar(R,avatares);armasFP=ms.map(bracos);corpos=ms.map(corpo);for(const c of corpos)scene.add(c.g);montar();equipar(qual)})();
 ARMAS.forEach((a,i)=>{const b=document.createElement('button');b.textContent=a.nome;b.onclick=()=>equipar(i);$('armas').append(b)});equipar(0);
 let aim=0,aiming=0,mira=0,lente=0;
 const campo=new THREE.Frustum(),mat4=new THREE.Matrix4(),bola=new THREE.Sphere(new THREE.Vector3(),1.2);
@@ -120,7 +121,7 @@ const ritmo=t=>{if(ultimo){soma+=t-ultimo;quadros++}ultimo=t;if(t-shown<1000||!q
  if(!play)return;const alvo=cfg.fps?Math.min(periodo(),cfg.fps===30?33.4:16.7):16.7,nova=!cfg.auto?PMAX:(lentos=ms>alvo*1.15?lentos+1:0)>=3?(lentos=0,Math.max(Math.min(.6,PMAX),escala-.15)):(bons=ms<alvo*1.05?bons+1:0)>=10?(bons=0,Math.min(PMAX,escala+.1)):escala;if(nova!==escala){escala=nova;R.setPixelRatio(escala)}};
 let lenteAntes=-1,uh=0,lentos=0,bons=0;
 R.setAnimationLoop(t=>{if(!quadro(t,!play?30:cfg.fps))return;ritmo(t);const start=performance.now(),dt=Math.max(.001,Math.min(.05,(t-t0)/1000));t0=t;
- if(!play){flashO=0;clarao(cam,0,0,false);vm.visible=false;mira=aim=lente=0;$('luneta').style.visibility='hidden';for(const o of avatares)o.g.visible=false;for(const o of bots)o.g.visible=false;if(box){const a=t*.00006;cam.position.set(Math.cos(a)*30,11+Math.sin(a*2)*4,Math.sin(a)*30);cam.lookAt(0,2,0);visiveis(R,cam);R.render(scene,cam)}return}
+ if(!play){flashO=0;clarao(cam,0,0,false);vm.visible=false;mira=aim=lente=0;$('luneta').style.visibility='hidden';for(const o of[...avatares,...bots,...corpos])o.g.visible=false;if(box){const a=t*.00006;cam.position.set(Math.cos(a)*30,11+Math.sin(a*2)*4,Math.sin(a)*30);cam.lookAt(0,2,0);visiveis(R,cam);R.render(scene,cam)}return}
  const E=ents,G=game,others=srv?.players?.filter(p=>p.c!==srv.you)??[],was=multi;multi=!!rede;if($('hud').hidden){$('hud').hidden=$('top').hidden=$('mid').hidden=false}
  if(multi){for(let i=1;i<8;i++){const p=others[i-1],e=linhas[i];slots[i]=p?.c;if(!p){e[4]=0;e[6]=1e9;continue}
    const k=was&&e[4]>0&&Math.hypot(p.x-e[0],p.z-e[2])<3?Math.min(1,dt*15):1;e[0]+=(p.x-e[0])*k;e[1]+=(p.y-e[1])*k;e[2]+=(p.z-e[2])*k;e[3]=p.yaw;e[4]=p.hp;e[5]=p.kills;e[7]=p.fire?.2:Math.max(0,e[7]-dt)}
@@ -157,10 +158,10 @@ R.setAnimationLoop(t=>{if(!quadro(t,!play?30:cfg.fps))return;ritmo(t);const star
   bola.center.set(e[0],e[1]+.5,e[2]);if(Math.hypot(e[0]-E[0],e[2]-E[2])>=cfg.dist||!campo.intersectsSphere(bola))continue;
   if(!dead)porSombra(o.s,o.c,e);
   o.oc.visible=true;o.oc.position.set(e[0],e[1]+.45,e[2]);if(R.isOccluded(o.oc))continue;
-  const d=Math.hypot(e[0]-E[0],e[2]-E[2]);if(d>16&&!dead){impostores.mostrar(o.far,o.c,e,cam.position);continue}
+  const d=Math.hypot(e[0]-E[0],e[2]-E[2]);if(d>(movel?10:16)&&!dead){impostores.mostrar(o.far,o.c,e,cam.position);continue}
   o.g.visible=true;
   o.g.position.set(e[0],e[1]+(dead?.1:0),e[2]);o.g.rotation.set(dead?1.55:0,e[3],0,'YXZ');o.andar(dead?0:o.w);
-  o.acc+=dt;if(d<8||(o.bit^=1)){o.anima(o.acc,p?p.wp%3:(i-1)%3,movendo,(p?p.fire:e[7]>.45)?1:0,p?p.rl:0);o.acc=0}}
+  o.acc+=dt;const passo=movel?(d<5?2:3):(d<8?1:2);o.bit=(o.bit+1)%passo;if(!o.bit){o.anima(o.acc,p?p.wp%3:(i-1)%3,movendo,(p?p.fire:e[7]>.45)?1:0,p?p.rl:0);o.acc=0}}
  if(A){const{acts,mixer}=A,some=()=>acts.fogo.isRunning()||acts.recarga.isRunning();
  if(shot){acts.recarga.stop();acts.fogo.reset().play();som(.22,ARMAS[qual].som,.55)}if(rl>0&&!wasReload){acts.fogo.stop();acts.recarga.reset().setDuration(ARMAS[qual].rec).play()}wasReload=rl>0;
  const anda=speed>.75&&ar<.5;if(some()){acts.parado.stop();acts.andar.stop()}else{const q=anda?acts.andar:acts.parado,o=anda?acts.parado:acts.andar;if(!q.isRunning()){o.fadeOut(.15);q.reset().fadeIn(.15).play()}}mixer.update(dt)}
@@ -176,4 +177,6 @@ R.setAnimationLoop(t=>{if(!quadro(t,!play?30:cfg.fps))return;ritmo(t);const star
  if(ph==3){const rank=[0,...vivos].map(i=>[name(i),E[i*8+5]]).sort((a,b)=>b[1]-a[1]),w=rank.filter(r=>r[1]==rank[0][1]).map(r=>r[0]);end+=.13;$('mid').textContent=(w.length>1?'Empate!':w[0]+' venceu!')+'\nPRÓXIMA PARTIDA';if(!rede&&end>6)begin(0)}
  else $('mid').textContent=ph==1?Math.ceil(tm):E[4]<=0?'Você quebrou!':'';
  }
- vm.visible=E[4]>0&&lente<.98;if(A&&vm.visible)if(location.search.includes('bracos'))armasFP[meu]?.(vm,A,cam);visiveis(R,cam);R.render(scene,cam);measure(start)});
+ vm.visible=E[4]>0&&lente<.98;if(A&&vm.visible)armasFP[meu]?.(vm,A,cam);
+ corpos.forEach((c,i)=>{c.g.visible=i===meu&&E[4]>0;if(!c.g.visible)return;c.g.position.set(E[0]+Math.sin(yaw)*.12,camY,E[2]+Math.cos(yaw)*.12);c.g.rotation.y=yaw;c.andar(bob*1.6,Math.min(1,speed/2))});
+ visiveis(R,cam);R.render(scene,cam);measure(start)});
