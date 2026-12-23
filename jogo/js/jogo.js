@@ -9,6 +9,7 @@ import {olho,suave} from './mira.js';
 import {otimizar,visiveis,contagem} from './otim.js';
 import {impostores,sombra,porSombra,oclusor,bracos} from './extra.js';
 import './atualiza.js';
+import {texturas} from './texturas.js';
 import {baixa,etapa,pronto,falha} from './carrega.js';
 import * as HUD from './hud.js';
 import {lights} from 'three/tsl';
@@ -28,12 +29,12 @@ const {instance:{exports:W}}=await WebAssembly.instantiateStreaming(fetch('motor
 const F=(p,l)=>new Float32Array(W.memory.buffer,p,l);
 // a memória do motor é fixa: as visões são criadas uma vez só
 const ents=F(W.ents(),64),game=F(W.game(),8),linhas=Array.from({length:8},(_,i)=>ents.subarray(i*8,i*8+8));
-const texs=[],gl=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);const andamento=etapa;gl.loadAsync=async url=>gl.parseAsync(await baixa(url),'modelos/');let ready=false,queued=false,mixer,acts={},box;
+let mapa3d;const texs=[],gl=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);const andamento=etapa;gl.loadAsync=async url=>gl.parseAsync(await baixa(url),'modelos/');let ready=false,queued=false,mixer,acts={},box;
 const loading=(async()=>{
  const map=andamento((await gl.loadAsync(`modelos/mapa.glb?v=${(await bake)?.mapa??0}`)).scene);const S=.45;map.scale.setScalar(S);map.position.y=.25*S;map.traverse(o=>{const m=o.material;if(!m)return;m.side=THREE.DoubleSide;m.metalness=0;if(m.map){m.map.anisotropy=cfg.tex;texs.push(m.map)}});scene.add(map);map.updateMatrixWorld(true);await aplicarLuz(map);map.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false});
  const T=F(W.tris(),2600000),v=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],e=new THREE.Triangle();let n=0;
  map.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,I=o.geometry.index,N=I?I.count:p.count;for(let i=0;i<N&&n<2599990;i+=3){v.forEach((q,j)=>q.fromBufferAttribute(p,I?I.getX(i+j):i+j).applyMatrix4(o.matrixWorld));if(e.set(...v).getArea()<.01)continue;for(const q of v){T[n++]=q.x;T[n++]=q.y;T[n++]=q.z}}});
- W.load(n);HUD.mapa(T,n);otimizar(map,scene);if(!movel&&cfg.flash)sombras(map);box=true;
+ W.load(n);HUD.mapa(T,n);otimizar(map,scene);if(!movel&&cfg.flash)sombras(map);mapa3d=map;await texturas(map,cfg.hd,cfg.tex);box=true;
 })();
 const vm=new THREE.Group();cam.add(vm);scene.add(cam);let armas=[],qual=0,A=null,flashO=0;
 const sol=new THREE.DirectionalLight(0xffe2b8,1.3);sol.position.set(3,5,2);scene.add(sol);scene.environment=scene.background;scene.environmentIntensity=.25;
@@ -71,7 +72,7 @@ const trocar=c=>{if(c===meu||tomados.includes(c))return;meu=c;try{localStorage.s
 NOMES.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>trocar(i);$('chars').append(b)});pintar();
 abas.forEach(a=>a.onclick=()=>{const on=!a.classList.contains('on');abas.forEach(x=>x.classList.toggle('on',on&&x===a));secs.forEach((s,i)=>s.hidden=!on||i!=a.dataset.s)});
 oncontextmenu=e=>e.preventDefault();
-const aplicar=()=>{PMAX=escala=cfg.res/100;R.setPixelRatio(escala);cam.far=cfg.dist;cam.updateProjectionMatrix();scene.environment=cfg.ref?scene.background:null;for(const t of texs){t.anisotropy=cfg.tex;t.needsUpdate=true}};
+const aplicar=()=>{PMAX=escala=cfg.res/100;R.setPixelRatio(escala);cam.far=cfg.dist;cam.updateProjectionMatrix();scene.environment=cfg.ref?scene.background:null;for(const t of texs){t.anisotropy=cfg.tex;t.needsUpdate=true}if(mapa3d)texturas(mapa3d,cfg.hd,cfg.tex)};
 const desenhar=()=>{$('gfx').innerHTML=ITENS.map(([k,n,o,f=v=>v?'Ligado':'Desligado'])=>`<p>${n}<select data-k="${k}">${o.map(v=>`<option value="${v}"${v==cfg[k]?' selected':''}>${f(v)}</option>`).join('')}</select></p>`).join('');document.querySelectorAll('.pr button[data-p]').forEach(b=>b.classList.toggle('on',Object.entries(PRE[b.dataset.p]).every(([k,v])=>cfg[k]==v)))};
 const mudar=novo=>{const aa=cfg.aa;Object.assign(cfg,novo);let salvo=false;try{localStorage.setItem('gfx3',JSON.stringify(cfg));salvo=true}catch{}aplicar();desenhar();if(aa!=cfg.aa&&salvo){if(!play)location.reload();else $('gfx').insertAdjacentHTML('beforeend','<p><b>Antialiasing muda ao recarregar</b></p>')}};
 document.querySelectorAll('.pr button[data-p]').forEach(b=>b.onclick=()=>mudar(PRE[b.dataset.p]));$('gfx').onchange=e=>mudar({[e.target.dataset.k]:+e.target.value});aplicar();desenhar();
