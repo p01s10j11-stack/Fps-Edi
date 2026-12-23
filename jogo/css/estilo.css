@@ -1,0 +1,40 @@
+*{box-sizing:border-box;border:0;margin:0;padding:0}
+:root{--f:#ff5a1f;--t:#ece5cf;--s:#465033;--bg:#1b2015;--k:1}
+body{overflow:hidden;background:var(--bg);color:#fff;font:600 17px "Saira Condensed",system-ui,sans-serif;user-select:none;touch-action:none}
+canvas{display:block;touch-action:none}[hidden]{display:none!important}
+button,select{font:inherit;cursor:pointer}div,button{position:fixed}:focus-visible{outline:3px solid #fff}
+#menu{inset:0;z-index:5;background:var(--bg);color:var(--t);overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;padding:20px;text-align:center}
+#menu *{position:static}h1{font:400 clamp(40px,9vw,88px)/1 'Black Ops One',sans-serif}
+#b,#sair{padding:14px 56px;background:var(--t);color:#fff;font-size:26px}#sair{font-size:15px;padding:8px 24px}
+nav,.pr{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+nav button,.pr button{padding:8px 16px;background:none;color:var(--t)}
+nav button.on,.pr button.on{background:var(--s)}
+section{width:min(340px,100%);min-height:150px}section p{display:flex;justify-content:space-between;gap:12px;margin:7px 0}
+input{width:100%;accent-color:var(--t);margin:4px 0 12px}select{background:var(--s);color:var(--t);padding:2px 8px}
+#top{top:8px;left:50%;transform:translateX(-50%);display:flex;gap:4px;white-space:nowrap}#top span{background:#10130ccc;padding:4px 14px;}#top b{color:var(--f);margin-left:8px}#top .tm{background:var(--f);color:var(--t)}
+#hud{left:0;right:0;bottom:0;pointer-events:none}#hud div{bottom:16px;background:#10130ccc;padding:2px 22px;font-size:36px}#hud small{font-size:13px;color:var(--f);margin-right:8px}.hp{left:20px}.am{right:20px}
+#mid{top:28%;left:0;right:0;text-align:center;font:400 56px 'Black Ops One',sans-serif;color:var(--f);pointer-events:none;white-space:pre-line}
+#x{left:50%;top:50%;width:16px;height:16px;margin:-8px;pointer-events:none;background:linear-gradient(#fff,#fff) center/2px 100% no-repeat,linear-gradient(#fff,#fff) center/100% 2px no-repeat}
+#fps{right:8px;top:6px;font-size:12px;z-index:6;color:#fff;text-shadow:0 0 3px #000}
+#mn{left:8px;top:8px;width:44px;height:36px;background:#10130ccc;color:#fff;font-size:20px}
+#pad{left:6vw;bottom:14vh;width:120px;height:120px;background:#fff3;}#knob{position:absolute;left:50%;top:35px;width:50px;height:50px;background:var(--f)}
+.t{width:70px;height:70px;background:#10130caa;color:#fff;font-size:12px;touch-action:none}#tf{right:5vw;bottom:24vh}#tj{right:calc(5vw + 85px);bottom:14vh}#tr{right:5vw;bottom:46vh}#ta{right:calc(5vw + 85px);bottom:35vh}
+@media(max-height:520px){#menu{gap:6px}h1{font-size:34px}#b{font-size:20px;padding:8px 40px}}
+h1,#b{text-transform:uppercase}h1{color:var(--t)}nav button,.pr button,#sair{text-transform:uppercase;font-weight:800;padding:8px 18px;background:#2b3320;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+nav button.on,.pr button.on{background:var(--f);color:#10130c}
+#b,#sair{background:var(--f);color:#10130c}#b{font:400 30px 'Black Ops One',sans-serif;padding:14px 64px;clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)}
+svg{fill:currentColor;pointer-events:none}section p span{display:flex;gap:8px;align-items:center}section svg{width:20px;height:20px;color:var(--f)}
+#hud div{font-family:'Black Ops One',sans-serif}#hud svg{width:24px;height:24px;margin-right:6px;fill:var(--f)}
+.t,#mn{clip-path:polygon(28% 0,72% 0,100% 28%,100% 72%,72% 100%,28% 100%,0 72%,0 28%);display:grid;place-items:center}.t{transform:scale(var(--k))}.t:active,.t.on{background:var(--f);color:#10130c}.t svg{width:56%;height:56%}#mn svg{width:20px;height:20px}
+#tf,#tf2{width:88px;height:88px;background:#ff5a1fcc;color:#10130c}#tf2{left:4vw;top:22vh;width:64px;height:64px}
+#zona{left:0;bottom:0;width:45%;height:65%;touch-action:none}#pad{pointer-events:none}#pad,#knob{clip-path:polygon(28% 0,72% 0,100% 28%,100% 72%,72% 100%,28% 100%,0 72%,0 28%)}
+
+#menu{background:none;display:grid;grid-template-columns:240px 1fr minmax(0,340px);grid-template-rows:auto auto auto 1fr auto;column-gap:0;padding:0;overflow:auto;justify-content:stretch;text-align:left}
+#menu::before{content:"";position:fixed!important;inset:0 auto 0 0;width:240px;background:var(--bg);z-index:-1}
+h1{grid-column:1;font-size:30px;padding:16px}#b,#sair{grid-column:1;justify-self:center}#b{font-size:22px;padding:10px 34px}
+#menu nav{grid-column:1;grid-row:4;flex-direction:column;flex-wrap:nowrap;padding:8px 16px;justify-content:flex-start}
+#menu section{grid-column:3;grid-row:1/-1;width:100%;height:100%;overflow:auto;background:var(--bg);padding:20px}
+#top{display:flex;align-items:flex-start;gap:6px;font-size:13px}#top div{position:static;display:grid;grid-template-columns:1fr 1fr;gap:3px}#top span{padding:1px 8px}#top .tm{font:400 28px 'Black Ops One',sans-serif;padding:2px 14px}#top small{font-size:14px}#hud small{margin-left:4px}
+#tw{right:calc(5vw + 85px);bottom:56vh;width:56px;height:56px}
+@media(max-width:700px),(max-height:520px){#menu{grid-template-columns:170px 1fr minmax(0,300px)}#menu::before{width:170px}h1{font-size:20px;padding:8px}#b{font-size:17px}#menu nav{gap:3px;padding:4px 10px}#menu nav button{padding:4px 10px;font-size:14px}#menu section{padding:10px;font-size:14px}}
+@media(max-width:900px),(max-height:520px){#menu{grid-template-columns:170px 1fr min(260px,40%)}#fps{display:none}}
