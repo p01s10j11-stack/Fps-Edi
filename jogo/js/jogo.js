@@ -9,6 +9,7 @@ import {olho,suave} from './mira.js';
 import {otimizar,visiveis,contagem} from './otim.js';
 import {impostores,sombra,porSombra,oclusor,bracos} from './extra.js';
 import './atualiza.js';
+import {quadro,periodo} from './ritmo.js';
 import {texturas} from './texturas.js';
 import {baixa,etapa,pronto,falha} from './carrega.js';
 import * as HUD from './hud.js';
@@ -122,9 +123,9 @@ const measure=start=>{if(pending||quadros%30)return;pending=true;const done=()=>
  const dev=R.backend.device,g=R.backend.gl;if(dev)dev.queue.onSubmittedWorkDone().then(done);else{const s=g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE,0);g.flush();const poll=()=>{if(g.getSyncParameter(s,g.SYNC_STATUS)===g.SIGNALED){g.deleteSync(s);done()}else setTimeout(poll,4)};setTimeout(poll,4)}};
 const ritmo=t=>{if(ultimo){soma+=t-ultimo;quadros++}ultimo=t;if(t-shown<1000||!quadros)return;shown=t;const ms=soma/quadros;soma=0;quadros=0;
  $('fps').textContent=`${Math.round(1000/ms)} FPS · ${delay.toFixed(0)} ms · ${Math.round(escala*100)}% · chunks ${contagem.v}/${contagem.t}`;
- if(!play)return;const alvo=cfg.fps===30?33.3:16.7,nova=!cfg.auto?PMAX:(lentos=ms>alvo*1.15?lentos+1:0)>=3?(lentos=0,Math.max(.6,escala-.15)):(bons=ms<alvo*1.05?bons+1:0)>=10?(bons=0,Math.min(PMAX,escala+.1)):escala;if(nova!==escala){escala=nova;R.setPixelRatio(escala)}};
-let lenteAntes=-1,marca=0,uh=0,lentos=0,bons=0;
-R.setAnimationLoop(t=>{const passo=!play?33:cfg.fps?1000/(cfg.fps+2):1;if(t-marca<passo-1)return;marca=t-marca>passo*2?t:marca+passo;ritmo(t);const start=performance.now(),dt=Math.max(.001,Math.min(.05,(t-t0)/1000));t0=t;
+ if(!play)return;const alvo=periodo(),nova=!cfg.auto?PMAX:(lentos=ms>alvo*1.15?lentos+1:0)>=3?(lentos=0,Math.max(.6,escala-.15)):(bons=ms<alvo*1.05?bons+1:0)>=10?(bons=0,Math.min(PMAX,escala+.1)):escala;if(nova!==escala){escala=nova;R.setPixelRatio(escala)}};
+let lenteAntes=-1,uh=0,sombraT=0,lentos=0,bons=0;
+R.setAnimationLoop(t=>{if(!quadro(t,!play?30:cfg.fps))return;ritmo(t);const start=performance.now(),dt=Math.max(.001,Math.min(.05,(t-t0)/1000));t0=t;
  if(!play){vm.visible=false;mira=aim=lente=0;$('luneta').style.visibility='hidden';for(const o of avatares)o.g.visible=false;for(const o of bots)o.g.visible=false;if(box){const a=t*.00006;cam.position.set(Math.cos(a)*30,11+Math.sin(a*2)*4,Math.sin(a)*30);cam.lookAt(0,2,0);visiveis(R,cam);R.render(scene,cam)}return}
  const E=ents,G=game,others=srv?.players?.filter(p=>p.c!==srv.you)??[],was=multi;multi=!!rede;if($('hud').hidden){$('hud').hidden=$('top').hidden=$('mid').hidden=false}
  if(multi){for(let i=1;i<8;i++){const p=others[i-1],e=linhas[i];slots[i]=p?.c;if(!p){e[4]=0;e[6]=1e9;continue}
@@ -152,7 +153,7 @@ R.setAnimationLoop(t=>{const passo=!play?33:cfg.fps?1000/(cfg.fps+2):1;if(t-marc
   if(A){vm.position.y-=(1-aim)*.075}vm.position.multiplyScalar(.4);
  // leva a alça de mira (ou a ocular) até o centro da tela
  if(A?.olho){const o=A.olho,k=vm.scale.x;vm.position.lerp(bola.center.set(-o.x*k,-o.y*k,-(sniper?.035:.11)-o.z*k),aim);vm.rotation.x*=1-aim;vm.rotation.y*=1-aim;vm.rotation.z*=1-aim}
- flashO=shot&&cfg.flash?1:flashO*Math.exp(-dt*18);if(flashO<.02)flashO=0;luz.intensity=flashO*14;if(shot&&flashO)luz.shadow.needsUpdate=true;
+ flashO=shot&&cfg.flash?1:flashO*Math.exp(-dt*18);if(flashO<.02)flashO=0;luz.intensity=flashO*14;if(shot&&flashO&&t-sombraT>200){sombraT=t;luz.shadow.needsUpdate=true}
  if(lente!==lenteAntes){lenteAntes=lente;$('x').style.opacity=1-lente;const l=$('luneta');l.style.visibility=lente>0?'visible':'hidden';l.style.opacity=lente;l.firstElementChild.style.transform=`scale(${1.45-.45*lente})`}
  cam.updateMatrixWorld();campo.setFromProjectionMatrix(mat4.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),cam.coordinateSystem);
  for(const o of avatares)o.g.visible=false;for(const o of bots)o.g.visible=false;
