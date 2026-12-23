@@ -20,6 +20,9 @@ var away: [8]f32 = @splat(0);
 var vel: [2]f32 = .{0,0};
 var vy: [8]f32 = @splat(0);
 var online: u32 = 0;
+var calm: [8]f32 = @splat(0); // segundos sem levar dano
+var KF: [17]f32 = @splat(0); // total, depois 8 pares (matou, morreu)
+export fn feed() [*]f32 { return &KF; }
 export fn net(v: u32) void { online = v; }
 export fn place(s: u32) void { spawn(0, s % 8); }
 var cool: [8]f32 = @splat(0);
@@ -123,12 +126,13 @@ fn spawn(i: usize, s: usize) void {
 }
 export fn start() void {
   goal = @splat(0); think = @splat(0); @memset(&trail[0], 0); for (&trail) |*t| @memset(t, 0);
-  for (0..8) |i| { spawn(i, i); E[i*8+5] = 0; }
+  for (0..8) |i| { calm[i] = 0; spawn(i, i); E[i*8+5] = 0; }
   G = .{1,3,mag,0,0,0,0,0};
 }
 fn pos(i: usize, h: f32) V { return .{ E[i*8], E[i*8+1] + h, E[i*8+2] }; }
 fn free(i: usize, dir: V, len: f32) bool {
-  const side: V = .{ -dir[2]*0.22*K, 0, dir[0]*0.22*K };
+  const w: f32 = if (i == 0) 0.14 else 0.22;
+  const side: V = .{ -dir[2]*w*K, 0, dir[0]*w*K };
   for ([3]f32{-1,0,1}) |o| for ([2]f32{0.72*K,1.45*K}) |h| { if (ray(pos(i,h) + side * @as(V, @splat(o)), dir, len) < len) return false; };
   return true;
 }
@@ -144,27 +148,29 @@ fn under(i: usize, r: f32, tol: f32) u32 {
 fn rescue(i: usize, dt: f32) void {
   const e = E[i*8..][0..8];
   if (comp[cell(e[0], e[2])] == 0) away[i] += dt else away[i] = 0;
-  for (0..8) |k| { const a = @as(f32, @floatFromInt(k)) * m.pi / 4.0; const d: V = .{@cos(a),0,@sin(a)}; const t = ray(pos(i,1.0*K), d, 0.32*K);
-    if (t < 0.32*K) { e[0] -= d[0]*(0.32*K-t); e[2] -= d[2]*(0.32*K-t); } }
-  if (e[1] < FY - 2 or e[1] > FY + 1.3 or away[i] > 0.6) { e[0] = safe[i][0]; e[1] = safe[i][1]; e[2] = safe[i][2]; vy[i] = 0; away[i] = 0; if (i == 0) vel = .{0,0}; }
+  for (0..8) |k| { const a = @as(f32, @floatFromInt(k)) * m.pi / 4.0; const d: V = .{@cos(a),0,@sin(a)}; const r: f32 = if (i == 0) 0.2*K else 0.32*K; const t = ray(pos(i,1.0*K), d, r);
+    if (t < r) { e[0] -= d[0]*(r-t); e[2] -= d[2]*(r-t); } }
+  if (e[1] < FY - 3 or (i != 0 and (e[1] > FY + 1.3 or away[i] > 0.6))) { e[0] = safe[i][0]; e[1] = safe[i][1]; e[2] = safe[i][2]; vy[i] = 0; away[i] = 0; if (i == 0) vel = .{0,0}; }
   else if (vy[i] == 0 and away[i] == 0 and e[1] < FY + 0.8 and under(i, 0.5*K, 0.45*K) == 4) safe[i] = .{e[0],e[1],e[2]};
 }
+fn reach(i: usize) f32 { return if (i == 0) 0.2*K else 0.28*K; }
 fn move(i: usize, dx: f32, dz: f32, jump: bool, dt: f32) void {
   const e = E[i*8..][0..8];
-  if (dx != 0 and free(i, .{m.sign(dx),0,0}, @abs(dx) + 0.28*K) and (i == 0 or comp[cell(e[0]+dx, e[2])] != 0)) e[0] += dx;
-  if (dz != 0 and free(i, .{0,0,m.sign(dz)}, @abs(dz) + 0.28*K) and (i == 0 or comp[cell(e[0], e[2]+dz)] != 0)) e[2] += dz;
+  if (dx != 0 and free(i, .{m.sign(dx),0,0}, @abs(dx) + reach(i)) and (i == 0 or comp[cell(e[0]+dx, e[2])] != 0)) e[0] += dx;
+  if (dz != 0 and free(i, .{0,0,m.sign(dz)}, @abs(dz) + reach(i)) and (i == 0 or comp[cell(e[0], e[2]+dz)] != 0)) e[2] += dz;
   const h = ray(pos(i,0.7*K), .{0,-1,0}, 40);
   var ground = e[1] + 0.7*K - h;
   if (h >= 40) ground = if (under(i, 0.6*K, 0.6*K) > 0) e[1] else -100;
   const on = vy[i] == 0;
-  if (jump and on) vy[i] = 3.6;
+  if (jump and on) vy[i] = if (i == 0) 4.0 else 3.6;
   vy[i] -= 15 * dt; e[1] += vy[i] * dt;
   if (e[1] <= ground or (on and !jump and e[1] - ground < 0.6*K)) { e[1] = ground; vy[i] = 0; }
   rescue(i, dt);
 }
 fn hurt(v: usize, k: usize, dmg: f32) void {
-  const e = E[v*8..][0..8]; e[4] -= if (mode == 1 and online == 0) 100 else dmg; e[7] = 0.5;
-  if (e[4] <= 0) { e[6] = 3; E[k*8+5] += 1; }
+  const e = E[v*8..][0..8]; e[4] -= if (mode == 1 and online == 0) 100 else dmg; e[7] = 0.5; calm[v] = 0;
+  if (e[4] <= 0) { e[6] = 3; E[k*8+5] += 1;
+    const at = @as(usize, @intFromFloat(KF[0])) % 8; KF[1+at*2] = @floatFromInt(k); KF[2+at*2] = @floatFromInt(v); KF[0] += 1; }
 }
 export fn step(dt: f32, fwd: f32, side: f32, yaw: f32, pitch: f32, fire: u32, jump: u32, rel: u32) void {
   G[4] = 0; G[5] = 0; E[3] = yaw;
@@ -175,8 +181,9 @@ export fn step(dt: f32, fwd: f32, side: f32, yaw: f32, pitch: f32, fire: u32, ju
     if (i > 0 and online != 0) break;
     const e = E[i*8..][0..8]; cool[i] -= dt; e[7] = @max(0, e[7] - dt);
     if (e[4] <= 0) { e[6] -= dt; if (e[6] <= 0) { spawn(i, (i + @as(usize, @intFromFloat(rnd()*8))) % 8); if (i == 0) G[2] = mag; } continue; }
+    calm[i] += dt; if (online == 0 and calm[i] > 5) e[4] = @min(100, e[4] + 8 * dt); // regenera após 5 s
     if (i == 0) {
-      const s = @sin(yaw); const c = @cos(yaw); const l = @max(1, @sqrt(fwd*fwd+side*side)); const sp: f32 = (if (rel & 2 != 0) @as(f32,4.4) else 3.0) / l; const k = @min(1, dt * @as(f32, if (vy[0] != 0) 2.5 else if (fwd != 0 or side != 0) 9 else 7));
+      const s = @sin(yaw); const c = @cos(yaw); const l = @max(1, @sqrt(fwd*fwd+side*side)); const sp: f32 = (if (rel & 2 != 0) @as(f32,2.2) else 1.5) / l; const k = @min(1, dt * @as(f32, if (vy[0] != 0) 2.5 else if (fwd != 0 or side != 0) 9 else 7));
       vel[0] += ((-s*fwd + c*side)*sp - vel[0]) * k; vel[1] += ((-c*fwd - s*side)*sp - vel[1]) * k;
       move(0, vel[0]*dt, vel[1]*dt, jump != 0, dt);
       if (G[3] > 0) { G[3] -= dt; if (G[3] <= 0) G[2] = mag; }
