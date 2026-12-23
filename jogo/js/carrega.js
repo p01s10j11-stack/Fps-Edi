@@ -1,0 +1,19 @@
+// tela de carregamento: baixa os modelos uma única vez, medindo os bytes, e só libera o menu no fim
+const $=id=>document.getElementById(id),baixando=new Map(),TOTAL=27+6*7; // pesos aproximados em MB
+let feitos=0,pct=0;
+function mostrar(min=0,texto){
+ let d=0;for(const a of baixando.values())d+=a.f*a.w;
+ pct=Math.max(pct,min,Math.floor(d/TOTAL*80+feitos/7*15));
+ if($('cb')){$('cb').style.transform=`scaleX(${pct/100})`;$('cp').textContent=pct+'%';if(texto)$('ct').textContent=texto}}
+export async function baixa(url,tentativa=1){
+ const a={f:0,w:url.includes('mapa')?27:7};baixando.set(url,a);
+ try{const r=await fetch(url);if(!r.ok)throw Error(`${r.status} ${url}`);
+  const total=+r.headers.get('content-length')||a.w*1048576,leitor=r.body.getReader(),partes=[];let n=0;
+  for(;;){const{done,value}=await leitor.read();if(done)break;partes.push(value);n+=value.length;a.f=Math.min(.99,n/total);mostrar()}
+  a.f=1;mostrar();return new Blob(partes).arrayBuffer()}
+ catch(e){if(tentativa<3)return baixa(url,tentativa+1);throw e}}
+export const etapa=x=>{feitos++;mostrar(0,'Montando o mapa e os personagens…');return x};
+export async function pronto(preparar){
+ mostrar(96,'Preparando os gráficos…');try{await preparar();await document.fonts.ready}catch(e){console.warn(e)}
+ mostrar(100,'Pronto!');const t=$('carga');setTimeout(()=>{t.style.opacity=0;setTimeout(()=>t.remove(),300)},200)}
+export function falha(){if(!$('carga'))return;$('ct').textContent='Não foi possível carregar. Toque para tentar de novo.';$('carga').onclick=()=>location.reload()}

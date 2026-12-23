@@ -1,5 +1,5 @@
 // avisa quando há versão nova no servidor (código, mapa ou luz), sem precisar mudar número de versão
-const ARQS=['index.html','css/estilo.css','js/jogo.js','js/extra.js','js/otim.js','modelos/mapa.glb','luz/luz.json'];
+const ARQS=['index.html','css/estilo.css','js/jogo.js','js/carrega.js','js/extra.js','js/otim.js','modelos/mapa.glb','luz/luz.json'];
 const marca=async()=>(await Promise.all(ARQS.map(async a=>{const r=await fetch(a,{method:'HEAD',cache:'no-store'});if(!r.ok)throw Error(a);return r.headers.get('etag')||r.headers.get('last-modified')||r.headers.get('content-length')}))).join('|');
 let inicial=null,aviso=null,vendo=false;
 async function ver(){if(aviso||vendo||document.hidden)return;vendo=true;

@@ -9,6 +9,7 @@ import {olho,suave} from './mira.js';
 import {otimizar,visiveis,contagem} from './otim.js';
 import {impostores,sombra,porSombra,oclusor,bracos} from './extra.js';
 import './atualiza.js';
+import {baixa,etapa,pronto,falha} from './carrega.js';
 import * as HUD from './hud.js';
 import {lights} from 'three/tsl';
 let ac;const som=(dur,freq,vol)=>{if(!ac)return;const n=ac.sampleRate*dur|0,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**3;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=freq;g.gain.value=vol;s.connect(f).connect(g).connect(ac.destination);s.start()};
@@ -36,7 +37,7 @@ const {instance:{exports:W}}=await WebAssembly.instantiateStreaming(fetch('motor
 const F=(p,l)=>new Float32Array(W.memory.buffer,p,l);
 // a memória do motor é fixa: as visões são criadas uma vez só
 const ents=F(W.ents(),64),game=F(W.game(),8),linhas=Array.from({length:8},(_,i)=>ents.subarray(i*8,i*8+8));
-const texs=[],gl=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);let feitos=0;const andamento=x=>{feitos++;if(!play)$('b').textContent=`Carregando ${Math.round(feitos/7*100)}%`;return x};let ready=false,queued=false,mixer,acts={},box;
+const texs=[],gl=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);const andamento=etapa;gl.loadAsync=async url=>gl.parseAsync(await baixa(url),'modelos/');let ready=false,queued=false,mixer,acts={},box;
 const loading=(async()=>{
  const map=andamento((await gl.loadAsync(`modelos/mapa.glb?v=${(await bake)?.mapa??0}`)).scene);const S=.45;map.scale.setScalar(S);map.position.y=.25*S;map.traverse(o=>{const m=o.material;if(!m)return;m.side=THREE.DoubleSide;m.metalness=0;if(m.map){m.map.anisotropy=cfg.tex;texs.push(m.map)}});scene.add(map);map.updateMatrixWorld(true);await aplicarLuz(map);map.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false});
  const T=F(W.tris(),2600000),v=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],e=new THREE.Triangle();let n=0;
@@ -104,7 +105,7 @@ hold($('tf'),()=>fire=1,e=>look(e.clientX-$('tf').x,e.clientY-$('tf').y,.006),()
 $('ta').onpointerdown=e=>{e.preventDefault();aiming^=1;$('ta').classList.toggle('on',!!aiming);navigator.vibrate?.(15)};hold($('tj'),()=>jump=1,null,()=>jump=0);hold($('tr'),()=>reload=1,null,()=>reload=0);
 const begin=s=>{W.start();W.place(s);play=true;hits=[];$('b').hidden=true;$('menu').hidden=true;$('x').hidden=false;if(touch)for(const i of['zona','pad','tw','tf','tf2','tj','tr','ta'])$(i).hidden=false;yaw=F(W.ents(),64)[3];pitch=0;end=0;const E=F(W.ents(),64);[px,py,pz]=E;$('mn').hidden=!touch;if(!touch&&!document.pointerLockElement)pausar()};
 let loaded=false,arrived=false;
-Promise.all([loading,gun]).then(()=>{loaded=true;if(!queued)$('b').textContent='Jogar'},e=>{$('b').textContent='Erro ao carregar';console.error(e)});
+Promise.all([loading,gun]).then(async()=>{await pronto(()=>R.compileAsync(scene,cam));loaded=true;if(!queued)$('b').textContent='Jogar'},e=>{falha();$('b').textContent='Erro ao carregar';console.error(e)});
 const cheia=()=>{if(!matchMedia('(pointer:coarse)').matches&&!navigator.maxTouchPoints)return;const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(f&&!document.fullscreenElement)Promise.resolve(f.call(d,{navigationUI:'hide'})).then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})};
 $('b').onclick=async()=>{cheia();if(play)return touch?voltar():travar();if(queued)return;queued=true;try{ac=new AudioContext()}catch{}$('b').textContent='Carregando…';if(!touch)travar();await Promise.all([loading,gun]);arrived=true;if(!rede&&!play)begin(0)};
 const estado=()=>{const E=ents,h=hits.splice(0),f=shotFlag;shotFlag=0;return{ch:meu,ready:arrived,x:E[0],y:E[1],z:E[2],yaw:E[3],fire:f,wp:qual,rl:game[3]>0?1:0,hits:h}};
