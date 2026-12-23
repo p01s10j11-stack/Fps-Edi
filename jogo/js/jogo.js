@@ -6,7 +6,7 @@ import {ARMAS,NOMES,arma,MODELOS,base,personagem,fuzilDe,maos,leve} from './arma
 import {entrar} from './net.js';
 import {dados as bake,aplicarLuz} from './luz.js';
 import {olho,suave} from './mira.js';
-import {otimizar,visiveis,contagem} from './otim.js';
+import {otimizar,visiveis,contagem,ajuste} from './otim.js';
 import {impostores,sombra,porSombra,oclusor,bracos,corpo} from './extra.js';
 import './atualiza.js';
 import {quadro,periodo} from './ritmo.js';
@@ -53,7 +53,7 @@ const gun=(async()=>{const[as,ms]=await Promise.all([Promise.all(ARMAS.map(a=>ar
  const npc=movel?await Promise.all(ms.map(leve)):ms;
  const criar=c=>{const p=personagem(npc[c],c,fuzis,dados,rec);p.g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(p.g);const s=sombra(scene),um=p.g.updateMatrixWorld;p.g.updateMatrixWorld=f=>{if(p.g.visible)um.call(p.g,f)};return{...p,c,s,oc:oclusor(scene),far:impostores.sprite(scene),bit:0,acc:0,x:0,z:0,w:0}};
  montar=()=>{for(const o of bots)scene.remove(o.g,o.oc,o.far,o.s);const outros=[0,1,2].filter(c=>c!==meu);bots=Array.from({length:7},(_,i)=>criar(outros[i%2]))};
- avatares=[0,1,2].map(criar);impostores.gerar(R,avatares);armasFP=ms.map(bracos);corpos=ms.map(corpo);for(const c of corpos)scene.add(c.g);montar();equipar(qual)})();
+ avatares=[0,1,2].map(criar);impostores.gerar(R,avatares);armasFP=ms.map(bracos);corpos=npc.map(corpo);for(const c of corpos){scene.add(c.g);const um=c.g.updateMatrixWorld;c.g.updateMatrixWorld=f=>{if(c.g.visible)um.call(c.g,f)}}montar();equipar(qual)})();
 ARMAS.forEach((a,i)=>{const b=document.createElement('button');b.textContent=a.nome;b.onclick=()=>equipar(i);$('armas').append(b)});equipar(0);
 let aim=0,aiming=0,mira=0,lente=0;
 const campo=new THREE.Frustum(),mat4=new THREE.Matrix4(),bola=new THREE.Sphere(new THREE.Vector3(),1.2);
@@ -118,7 +118,13 @@ const measure=start=>{if(pending||quadros%30)return;pending=true;const done=()=>
  const dev=R.backend.device,g=R.backend.gl;if(dev)dev.queue.onSubmittedWorkDone().then(done);else{const s=g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE,0);g.flush();const poll=()=>{if(g.getSyncParameter(s,g.SYNC_STATUS)===g.SIGNALED){g.deleteSync(s);done()}else setTimeout(poll,4)};setTimeout(poll,4)}};
 const ritmo=t=>{if(ultimo){soma+=t-ultimo;quadros++}ultimo=t;if(t-shown<1000||!quadros)return;shown=t;const ms=soma/quadros;soma=0;quadros=0;
  $('fps').textContent=`${Math.round(1000/ms)} FPS · ${delay.toFixed(0)} ms · ${Math.round(escala*100)}% · chunks ${contagem.v}/${contagem.t}`;
- if(!play)return;const alvo=cfg.fps?Math.min(periodo(),cfg.fps===30?33.4:16.7):16.7,nova=!cfg.auto?PMAX:(lentos=ms>alvo*1.15?lentos+1:0)>=3?(lentos=0,Math.max(Math.min(.6,PMAX),escala-.15)):(bons=ms<alvo*1.05?bons+1:0)>=10?(bons=0,Math.min(PMAX,escala+.1)):escala;if(nova!==escala){escala=nova;R.setPixelRatio(escala)}};
+ if(!play)return;const alvo=cfg.fps?Math.min(periodo(),cfg.fps===30?33.4:16.7):16.7,nova=escala;
+ if(!cfg.auto){nova=PMAX;ajuste.nivel=0}
+ else{lentos=ms>alvo*1.15?lentos+1:0;bons=ms<alvo*1.05?bons+1:0;
+  // primeiro corta o que não se nota (detalhe ao longe); a resolução fica por último
+  if(lentos>=3){lentos=0;if(movel&&ajuste.nivel<2)ajuste.nivel++;else nova=Math.max(Math.min(.6,PMAX),escala-.15)}
+  if(bons>=10){bons=0;if(escala<PMAX)nova=Math.min(PMAX,escala+.1);else if(ajuste.nivel)ajuste.nivel--}}
+ if(nova!==escala){escala=nova;R.setPixelRatio(escala)}};
 let lenteAntes=-1,uh=0,lentos=0,bons=0;
 R.setAnimationLoop(t=>{if(!quadro(t,!play?30:cfg.fps))return;ritmo(t);const start=performance.now(),dt=Math.max(.001,Math.min(.05,(t-t0)/1000));t0=t;
  if(!play){flashO=0;clarao(cam,0,0,false);vm.visible=false;mira=aim=lente=0;$('luneta').style.visibility='hidden';for(const o of[...avatares,...bots,...corpos])o.g.visible=false;if(box){const a=t*.00006;cam.position.set(Math.cos(a)*30,11+Math.sin(a*2)*4,Math.sin(a)*30);cam.lookAt(0,2,0);visiveis(R,cam);R.render(scene,cam)}return}
@@ -158,10 +164,10 @@ R.setAnimationLoop(t=>{if(!quadro(t,!play?30:cfg.fps))return;ritmo(t);const star
   bola.center.set(e[0],e[1]+.5,e[2]);if(Math.hypot(e[0]-E[0],e[2]-E[2])>=cfg.dist||!campo.intersectsSphere(bola))continue;
   if(!dead)porSombra(o.s,o.c,e);
   o.oc.visible=true;o.oc.position.set(e[0],e[1]+.45,e[2]);if(R.isOccluded(o.oc))continue;
-  const d=Math.hypot(e[0]-E[0],e[2]-E[2]);if(d>(movel?10:16)&&!dead){impostores.mostrar(o.far,o.c,e,cam.position);continue}
+  const d=Math.hypot(e[0]-E[0],e[2]-E[2]);if(d>(movel?10-ajuste.nivel:16)&&!dead){impostores.mostrar(o.far,o.c,e,cam.position);continue}
   o.g.visible=true;
   o.g.position.set(e[0],e[1]+(dead?.1:0),e[2]);o.g.rotation.set(dead?1.55:0,e[3],0,'YXZ');o.andar(dead?0:o.w);
-  o.acc+=dt;const passo=movel?(d<5?2:3):(d<8?1:2);o.bit=(o.bit+1)%passo;if(!o.bit){o.anima(o.acc,p?p.wp%3:(i-1)%3,movendo,(p?p.fire:e[7]>.45)?1:0,p?p.rl:0);o.acc=0}}
+  o.acc+=dt;const passo=movel?(d<5?2:3+ajuste.nivel):(d<8?1:2);o.bit=(o.bit+1)%passo;if(!o.bit){o.anima(o.acc,p?p.wp%3:(i-1)%3,movendo,(p?p.fire:e[7]>.45)?1:0,p?p.rl:0);o.acc=0}}
  if(A){const{acts,mixer}=A,some=()=>acts.fogo.isRunning()||acts.recarga.isRunning();
  if(shot){acts.recarga.stop();acts.fogo.reset().play();som(.22,ARMAS[qual].som,.55)}if(rl>0&&!wasReload){acts.fogo.stop();acts.recarga.reset().setDuration(ARMAS[qual].rec).play()}wasReload=rl>0;
  const anda=speed>.75&&ar<.5;if(some()){acts.parado.stop();acts.andar.stop()}else{const q=anda?acts.andar:acts.parado,o=anda?acts.parado:acts.andar;if(!q.isRunning()){o.fadeOut(.15);q.reset().fadeIn(.15).play()}}mixer.update(dt)}
@@ -169,7 +175,7 @@ R.setAnimationLoop(t=>{if(!quadro(t,!play?30:cfg.fps))return;ritmo(t);const star
  const vivos=[1,2,3,4,5,6,7].filter(i=>!multi||slots[i]!==undefined);
  if(!multi){const K=F(W.feed(),17);if(K[0]<lido)lido=0;for(lido=Math.max(lido,K[0]-8);lido<K[0];lido++){const q=lido%8,m=K[1+q*2],v=K[2+q*2];HUD.kill(name(m),name(v),ARMAS[m?(m-1)%3:qual].nome,m===0,v===0)}}
  const rival=vivos.reduce((r,i)=>r===null||E[i*8+5]>E[r*8+5]?i:r,null);
- if(t-uh>50&&(uh=t))HUD.atualizar({t,hp:Math.max(0,E[4]),ammo,qual,rl:rl>0?1-rl/ARMAS[qual].rec:null,yaw,x:E[0],z:E[2],tempo:ph==2?Math.ceil(tm):null,
+ if(t-uh>(movel?100:50)&&(uh=t))HUD.atualizar({t,hp:Math.max(0,E[4]),ammo,qual,rl:rl>0?1-rl/ARMAS[qual].rec:null,yaw,x:E[0],z:E[2],tempo:ph==2?Math.ceil(tm):null,
   eu:E[5],rival:rival===null?null:{nome:name(rival),k:E[rival*8+5]},pos:1+vivos.filter(i=>E[i*8+5]>E[5]).length,total:vivos.length+1,
   inimigos:vivos.filter(i=>E[i*8+4]>0&&E[i*8+7]>.1).map(i=>[E[i*8],E[i*8+2]])});
  if(touch)botoes(E[4]>0&&ph==2,ammo<ARMAS[qual].mag&&rl<=0);
@@ -178,5 +184,5 @@ R.setAnimationLoop(t=>{if(!quadro(t,!play?30:cfg.fps))return;ritmo(t);const star
  else $('mid').textContent=ph==1?Math.ceil(tm):E[4]<=0?'Você quebrou!':'';
  }
  vm.visible=E[4]>0&&lente<.98;if(A&&vm.visible)armasFP[meu]?.(vm,A,cam);
- corpos.forEach((c,i)=>{c.g.visible=i===meu&&E[4]>0;if(!c.g.visible)return;c.g.position.set(E[0]+Math.sin(yaw)*.12,camY,E[2]+Math.cos(yaw)*.12);c.g.rotation.y=yaw;c.andar(bob*1.6,Math.min(1,speed/2))});
+ corpos.forEach((c,i)=>{c.g.visible=i===meu&&E[4]>0&&pitch<-.45;if(!c.g.visible)return;c.g.position.set(E[0]+Math.sin(yaw)*.12,camY,E[2]+Math.cos(yaw)*.12);c.g.rotation.y=yaw;c.andar(bob*1.6,Math.min(1,speed/2))});
  visiveis(R,cam);R.render(scene,cam);measure(start)});

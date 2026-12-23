@@ -30,8 +30,8 @@ export function oclusor(cena){const m=new THREE.Mesh(caixa,nada);m.occlusionTest
 const RE={b:[/L_UpperArm|arm_upper_L_\d/i,/R_UpperArm|arm_upper_R_\d/i],a:[/L_Forearm|arm_lower_L_\d/i,/R_Forearm|arm_lower_R_\d/i],m:[/L_Hand|^hand_L/i,/R_Hand|^hand_R/i]};
 const acha=(c,re)=>{let r;c.traverse(o=>{if(!r&&o.isBone&&re.test(o.name))r=o});return r};
 const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion();
-function mirar(o,f,dir){o.updateWorldMatrix(true,true);const a=o.getWorldPosition(V()),b=f.getWorldPosition(V()),r=Q().setFromUnitVectors(b.sub(a).normalize(),dir.normalize()),w=o.getWorldQuaternion(Q());o.quaternion.copy(o.parent.getWorldQuaternion(Q()).invert().multiply(r.multiply(w)))}
-function ik(b,a,m,alvo,polo){b.updateWorldMatrix(true,true);const S=b.getWorldPosition(V()),E=a.getWorldPosition(V()),x=S.distanceTo(E),y=E.distanceTo(m.getWorldPosition(V()));
+function mirar(o,f,dir){o.updateWorldMatrix(true,false);const a=o.getWorldPosition(V()),b=f.getWorldPosition(V()),r=Q().setFromUnitVectors(b.sub(a).normalize(),dir.normalize()),w=o.getWorldQuaternion(Q());o.quaternion.copy(o.parent.getWorldQuaternion(Q()).invert().multiply(r.multiply(w)))}
+function ik(b,a,m,alvo,polo){b.updateWorldMatrix(true,false);const S=b.getWorldPosition(V()),E=a.getWorldPosition(V()),x=S.distanceTo(E),y=E.distanceTo(m.getWorldPosition(V()));
  const dir=alvo.clone().sub(S),d=Math.max(Math.abs(x-y)+1e-4,Math.min(x+y-1e-4,dir.length()));dir.normalize();const k=(x*x-y*y+d*d)/(2*d),p=polo.addScaledVector(dir,-polo.dot(dir)).normalize();
  const cot=S.clone().addScaledVector(dir,k).addScaledVector(p,Math.sqrt(Math.max(0,x*x-k*k)));mirar(b,a,cot.clone().sub(S));mirar(a,m,S.addScaledVector(dir,d).sub(cot))}
 // copia o personagem deixando só os triângulos cujo osso principal passa no filtro
@@ -63,16 +63,21 @@ export function bracos(molde){
  if([...O.b,...O.a,...O.m].some(o=>!o))return null;
  frente(m,O.b[0]);m.position.set(0,-1.52,.02);
  const D=O.m.map(dedos),rest=[];for(const o of O.b)o.traverse(b=>{if(b.isBone)rest.push([b,b.quaternion.clone(),b.position.clone()])});
+ const poses=new Map(),juntas=D.map(d=>d?d.flat():[]);
  return(vm,A,cam)=>{
   if(!A.maos){A.maos=[acha(A.cena,/^Hand_L/i),acha(A.cena,/^Hand_R/i)];A.dedos=A.maos.map(dedos);A.cena.traverse(o=>{if(o.isMesh&&/arm|hand|glove|skin|sleeve/i.test(o.material.name))o.userData.braco=true})}
   A.cena.traverse(o=>{if(o.userData.braco)o.visible=false});
-  if(m.parent!==vm)vm.add(m);for(const[o,q,p]of rest){o.quaternion.copy(q);o.position.copy(p)}vm.updateWorldMatrix(true,true);
+  if(m.parent!==vm)vm.add(m);for(const[o,q,p]of rest){o.quaternion.copy(q);o.position.copy(p)}vm.updateWorldMatrix(true,false);
   A.maos.forEach((h,i)=>{const b=O.b[i],a=O.a[i],mao=O.m[i],alvo=h.getWorldPosition(V());
    // se o braço não alcança a arma, o ombro avança
    const S=b.getWorldPosition(V()),E=a.getWorldPosition(V()),max=(S.distanceTo(E)+E.distanceTo(mao.getWorldPosition(V())))*.97,sobra=S.distanceTo(alvo)-max;
    if(sobra>0){S.lerp(alvo,sobra/(sobra+max));b.position.copy(b.parent.worldToLocal(S))}
    ik(b,a,mao,alvo,V().set(i?.7:-.7,-1,.2).applyQuaternion(cam.quaternion));
-   const da=A.dedos[i],dc=D[i];if(!da||!dc)return;mao.updateWorldMatrix(true,true);h.updateWorldMatrix(true,true);
+   const da=A.dedos[i],dc=D[i];if(!da||!dc)return;mao.updateWorldMatrix(true,false);h.updateWorldMatrix(true,false);
    const r=palma(h,da).multiply(palma(mao,dc).invert()).multiply(mao.getWorldQuaternion(Q()));
    mao.quaternion.copy(mao.parent.getWorldQuaternion(Q()).invert().multiply(r));
-   dc.forEach((c,j)=>{const w=da[Math.min(j,da.length-1)];for(let k=0;k<3;k++)mirar(c[k],c[k+1],w[k+1].getWorldPosition(V()).sub(w[k].getWorldPosition(V())))})})}}
+   // os dedos só são recalculados na recarga; no resto do tempo a pose é reaproveitada
+   const chave=A.vm.id+':'+i,mexe=A.acts.recarga.isRunning(),salva=poses.get(chave);
+   if(salva&&!mexe){juntas[i].forEach((o,k)=>o.quaternion.copy(salva[k]));return}
+   dc.forEach((c,j)=>{const w=da[Math.min(j,da.length-1)];for(let k=0;k<3;k++)mirar(c[k],c[k+1],w[k+1].getWorldPosition(V()).sub(w[k].getWorldPosition(V())))});
+   if(mexe)poses.delete(chave);else poses.set(chave,juntas[i].map(o=>o.quaternion.clone()))})}}

@@ -1,6 +1,8 @@
 // mapa em grade de chunks numerados (1 a 100): só é desenhado o que está na tela e não está coberto
 import * as THREE from 'three';
-const G=Math.max(2,Math.min(10,+new URLSearchParams(location.search).get('grade')||5)); // ?grade=5 -> 25 chunks, para comparar
+const celular=matchMedia('(pointer:coarse)').matches;
+const G=Math.max(2,Math.min(10,+new URLSearchParams(location.search).get('grade')||(celular?4:5)));
+export const ajuste={nivel:0}; // 0 a 2: sobe quando o aparelho não acompanha // ?grade=5 -> 25 chunks, para comparar
 export const chunks=new Map(),contagem={v:0,t:0,lista:[]};
 const nada=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:THREE.DoubleSide});
 const campo=new THREE.Frustum(),mat=new THREE.Matrix4();
@@ -38,5 +40,5 @@ export function visiveis(R,cam){
  cam.updateMatrixWorld();campo.setFromProjectionMatrix(mat.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),cam.coordinateSystem);
  contagem.lista.length=0;
  for(const c of chunks.values()){const dentro=c.folga.containsPoint(cam.position),naTela=dentro||campo.intersectsBox(c.box),ver=dentro||(naTela&&!R.isOccluded(c.proxy));
-  c.proxy.visible=naTela;const longe=c.box.distanceToPoint(cam.position)>14;for(const m of c.malhas){const l=m.userData.longe;m.visible=ver&&!(longe&&l);if(l)l.visible=ver&&longe}if(ver)contagem.lista.push(c.num)}
+  c.proxy.visible=naTela;const longe=c.box.distanceToPoint(cam.position)>14-ajuste.nivel*3;for(const m of c.malhas){const l=m.userData.longe;m.visible=ver&&!(longe&&l);if(l)l.visible=ver&&longe}if(ver)contagem.lista.push(c.num)}
  contagem.v=contagem.lista.length}
