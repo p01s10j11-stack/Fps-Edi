@@ -123,7 +123,7 @@ const measure=start=>{if(pending||quadros%30)return;pending=true;const done=()=>
 const ritmo=t=>{if(ultimo){soma+=t-ultimo;quadros++}ultimo=t;if(t-shown<1000||!quadros)return;shown=t;const ms=soma/quadros;soma=0;quadros=0;
  $('fps').textContent=`${Math.round(1000/ms)} FPS · ${delay.toFixed(0)} ms · ${Math.round(escala*100)}% · chunks ${contagem.v}/${contagem.t}`;
  if(!play)return;const alvo=cfg.fps===30?33.3:16.7,nova=!cfg.auto?PMAX:(lentos=ms>alvo*1.15?lentos+1:0)>=3?(lentos=0,Math.max(.6,escala-.15)):(bons=ms<alvo*1.05?bons+1:0)>=10?(bons=0,Math.min(PMAX,escala+.1)):escala;if(nova!==escala){escala=nova;R.setPixelRatio(escala)}};
-let marca=0,uh=0,lentos=0,bons=0;
+let lenteAntes=-1,marca=0,uh=0,lentos=0,bons=0;
 R.setAnimationLoop(t=>{const passo=!play?33:cfg.fps?1000/(cfg.fps+2):1;if(t-marca<passo-1)return;marca=t-marca>passo*2?t:marca+passo;ritmo(t);const start=performance.now(),dt=Math.max(.001,Math.min(.05,(t-t0)/1000));t0=t;
  if(!play){vm.visible=false;mira=aim=lente=0;$('luneta').style.visibility='hidden';for(const o of avatares)o.g.visible=false;for(const o of bots)o.g.visible=false;if(box){const a=t*.00006;cam.position.set(Math.cos(a)*30,11+Math.sin(a*2)*4,Math.sin(a)*30);cam.lookAt(0,2,0);visiveis(R,cam);R.render(scene,cam)}return}
  const E=ents,G=game,others=srv?.players?.filter(p=>p.c!==srv.you)??[],was=multi;multi=!!rede;if($('hud').hidden){$('hud').hidden=$('top').hidden=$('mid').hidden=false}
@@ -143,7 +143,7 @@ R.setAnimationLoop(t=>{const passo=!play?33:cfg.fps?1000/(cfg.fps+2):1;if(t-marc
  bob+=dt*speed*1.9;const amp=Math.min(1,speed/2.5)*cm*(1-.8*aim);
  const p=Math.floor((bob*2+1.571)/6.283);if(p!==passada){passada=p;if(speed>.75&&ar<.5)som(.09,corre>.5?900:600,.12+.12*corre)}
  roll+=((-lat*.0045-Math.max(-.012,Math.min(.012,turn/dt*.003)))*cm*(1-aim)-roll)*ease(8);turn=0;
- fov+=(80-25*aim-37*lente+(speed*.35+(run&&speed>5?3:0))*cm*(1-aim)-fov)*ease(12);cam.fov=fov;cam.updateProjectionMatrix();
+ fov+=(80-25*aim-37*lente+(speed*.35+(run&&speed>5?3:0))*cm*(1-aim)-fov)*ease(12);if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
  camY=Math.abs(E[1]-camY)>.6?E[1]:camY+(E[1]-camY)*ease(18);cam.position.set(E[0],camY+(E[4]>0?.8:.15)+Math.sin(bob*2)*(.02+.015*corre)*amp-dip*.17*cm,E[2]);const lado=Math.sin(bob)*.015*amp;cam.position.x+=Math.cos(yaw)*lado;cam.position.z-=Math.sin(yaw)*lado;cam.rotation.set(pitch+kick,yaw,roll+Math.sin(bob)*.007*amp);
  vm.scale.setScalar(.4);
  const h=1-.85*aim,dy=yaw-balY,dx=pitch-balX;balY+=dy*ease(11);balX+=dx*ease(11);const lim=v=>Math.max(-.09,Math.min(.09,v));
@@ -153,7 +153,7 @@ R.setAnimationLoop(t=>{const passo=!play?33:cfg.fps?1000/(cfg.fps+2):1;if(t-marc
  // leva a alça de mira (ou a ocular) até o centro da tela
  if(A?.olho){const o=A.olho,k=vm.scale.x;vm.position.lerp(bola.center.set(-o.x*k,-o.y*k,-(sniper?.035:.11)-o.z*k),aim);vm.rotation.x*=1-aim;vm.rotation.y*=1-aim;vm.rotation.z*=1-aim}
  flashO=shot&&cfg.flash?1:flashO*Math.exp(-dt*18);if(flashO<.02)flashO=0;luz.intensity=flashO*14;if(shot&&flashO)luz.shadow.needsUpdate=true;
- $('x').style.opacity=1-lente;{const l=$('luneta');l.style.visibility=lente>0?'visible':'hidden';l.style.opacity=lente;l.firstElementChild.style.transform=`scale(${1.45-.45*lente})`}
+ if(lente!==lenteAntes){lenteAntes=lente;$('x').style.opacity=1-lente;const l=$('luneta');l.style.visibility=lente>0?'visible':'hidden';l.style.opacity=lente;l.firstElementChild.style.transform=`scale(${1.45-.45*lente})`}
  cam.updateMatrixWorld();campo.setFromProjectionMatrix(mat4.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),cam.coordinateSystem);
  for(const o of avatares)o.g.visible=false;for(const o of bots)o.g.visible=false;
  for(const o of[...avatares,...bots])if(o)o.oc.visible=o.far.visible=o.s.visible=false;

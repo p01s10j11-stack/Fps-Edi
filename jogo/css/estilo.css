@@ -120,3 +120,6 @@ body,button,select,input{font-family:Chakra,system-ui,sans-serif;font-synthesis:
  #pad{left:28px;bottom:164px}#tf2{left:24px;top:auto;bottom:304px}
 }
 #menu:not([hidden])~#hud{visibility:hidden}
+
+/* botões ficam por cima da luneta */
+.t,#tf,#tf2,#pad,#mn{z-index:2}

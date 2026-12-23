@@ -1,6 +1,6 @@
 // mapa em grade de chunks numerados (1 a 100): só é desenhado o que está na tela e não está coberto
 import * as THREE from 'three';
-const G=Math.max(2,Math.min(10,+new URLSearchParams(location.search).get('grade')||10)); // ?grade=5 -> 25 chunks, para comparar
+const G=Math.max(2,Math.min(10,+new URLSearchParams(location.search).get('grade')||5)); // ?grade=5 -> 25 chunks, para comparar
 export const chunks=new Map(),contagem={v:0,t:0,lista:[]};
 const nada=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:THREE.DoubleSide});
 const campo=new THREE.Frustum(),mat=new THREE.Matrix4();
