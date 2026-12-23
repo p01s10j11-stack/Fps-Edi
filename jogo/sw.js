@@ -1,5 +1,5 @@
 // modelos e motor ficam guardados no aparelho; o código vem sempre da rede quando há conexão
-const C='ovos-v7';
+const C='ovos-v8';
 self.oninstall=()=>self.skipWaiting();
 self.onactivate=e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==C).map(n=>caches.delete(n)))).then(()=>clients.claim()));
 self.onfetch=e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url),fixo=/\.(wasm)$/.test(u.pathname)||u.host==='cdn.jsdelivr.net';
