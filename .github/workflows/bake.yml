@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       raios: {description: 'Raios por ponto (mais = melhor e mais lento)', default: '144'}
-      tam: {description: 'Tamanho da textura de luz', default: '2048', type: choice, options: ['1024','2048','4096']}
+      tam: {description: 'Tamanho da textura de luz', default: '4096', type: choice, options: ['1024','2048','4096']}
 permissions:
   contents: write
 jobs:

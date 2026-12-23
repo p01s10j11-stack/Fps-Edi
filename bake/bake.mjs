@@ -11,7 +11,7 @@ const MINIMO=[.12,.125,.14];             // nada fica preto
 const ESCALA=.45, ALT=.25*.45;           // iguais aos de jogo.js
 const ALCANCE=4;                          // maior luz gravável
 const arg=(n,d)=>{const i=process.argv.indexOf('--'+n);return i<0?d:+process.argv[i+1]};
-const TAM=arg('tam',2048), RAIOS=arg('raios',64);
+const TAM=arg('tam',4096), RAIOS=arg('raios',64);
 const raiz=path.join(path.dirname(fileURLToPath(import.meta.url)),'..'), MAPA=path.join(raiz,'jogo/modelos/mapa.glb'), SAIDA=path.join(raiz,'jogo/luz');
 const T0=Date.now(), log=s=>console.log(`[${((Date.now()-T0)/1000).toFixed(0)}s] ${s}`);
 function norm(a){const l=Math.hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l]}
@@ -185,7 +185,9 @@ const img=new Float32Array(TAM*TAM*3),cheio=new Uint8Array(TAM*TAM);
 for(const o of texels){let r=0,g=0,b=0,w=0;const x=o%TAM,y=(o/TAM)|0;
   for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const q=(y+j)*TAM+x+i;if(x+i<0||x+i>=TAM||y+j<0||y+j>=TAM||cartaDe[q]!==cartaDe[o])continue;
     const dif=Math.abs(IND[q*3+1]-IND[o*3+1]),p=Math.exp(-(i*i+j*j)/7-dif*dif*8);r+=IND[q*3]*p;g+=IND[q*3+1]*p;b+=IND[q*3+2]*p;w+=p}
-  img[o*3]=DIR[o*3]+r/w+MINIMO[0];img[o*3+1]=DIR[o*3+1]+g/w+MINIMO[1];img[o*3+2]=DIR[o*3+2]+b/w+MINIMO[2];cheio[o]=1}
+  let sr=0,sg=0,sb=0,sw=0; // suaviza também a borda da sombra do sol
+  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const q=(y+j)*TAM+x+i;if(x+i<0||x+i>=TAM||y+j<0||y+j>=TAM||cartaDe[q]!==cartaDe[o])continue;const p=(2-Math.abs(i))*(2-Math.abs(j));sr+=DIR[q*3]*p;sg+=DIR[q*3+1]*p;sb+=DIR[q*3+2]*p;sw+=p}
+  img[o*3]=sr/sw+r/w+MINIMO[0];img[o*3+1]=sg/sw+g/w+MINIMO[1];img[o*3+2]=sb/sw+b/w+MINIMO[2];cheio[o]=1}
 for(let p=0;p<3;p++){const novo=[];for(let o=0;o<TAM*TAM;o++){if(cheio[o])continue;for(const q of[o-1,o+1,o-TAM,o+TAM])if(cheio[q]===1){img.copyWithin(o*3,q*3,q*3+3);novo.push(o);break}}for(const o of novo)cheio[o]=1}
 // levanta só as sombras profundas (interiores), sem lavar o lado de fora
 for(let i=0;i<img.length;i+=3){const L=img[i]*.3+img[i+1]*.6+img[i+2]*.1,g=1+.45*Math.exp(-L*4)/(L+.08);img[i]*=g;img[i+1]*=g;img[i+2]*=g}

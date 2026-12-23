@@ -1,9 +1,13 @@
 // aplica o bake (jogo/luz) no mapa; sem bake, ou com mapa mudado, a malha fica com a luz normal
 import * as THREE from 'three';
+import {hashMapa} from './carrega.js';
+import {corComClarao} from './clarao.js';
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-export const dados=fetch('luz/luz.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
+export const dados=fetch('luz/luz.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
 export async function aplicarLuz(map){
  const d=await dados;if(!d)return;
+ // bake de outro mapa (novo ainda processando): não usa
+ if(hashMapa&&d.mapa!==hashMapa)return console.warn('bake de outra versão do mapa, ignorado');
  try{
   const [tex,bin]=await Promise.all([new THREE.TextureLoader().loadAsync(`luz/luz.webp?v=${d.feito}`),fetch(`luz/luz.bin?v=${d.feito}`).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})]);
   tex.flipY=false;tex.channel=3;tex.colorSpace=THREE.SRGBColorSpace;tex.generateMipmaps=false;tex.minFilter=THREE.LinearFilter;
@@ -13,7 +17,7 @@ export async function aplicarLuz(map){
    const chave=`${n}:${ponta(0)}:${ponta(n-1)}`,m=d.malhas.find(x=>x.chave===chave);if(!m)return console.warn('sem bake:',o.name);
    const novo=I?g.toNonIndexed():g.clone();novo.setAttribute('uv3',new THREE.BufferAttribute(uv.subarray(m.ini*6,m.ini*6+n*2),2,true));o.geometry=mergeVertices(novo,1e-6);
    const a=o.material;let b=mats.get(a);
-   if(!b){b=new THREE.MeshBasicMaterial({name:a.name,map:a.map,color:a.color,side:a.side,alphaTest:a.alphaTest,transparent:a.transparent,opacity:a.opacity,lightMap:tex,lightMapIntensity:Math.PI*d.alcance*1.2});mats.set(a,b)}
+   if(!b){b=new THREE.MeshBasicNodeMaterial({name:a.name,map:a.map,color:a.color,side:a.side,alphaTest:a.alphaTest,transparent:a.transparent,opacity:a.opacity,lightMap:tex,lightMapIntensity:Math.PI*d.alcance*1.2});b.colorNode=corComClarao;mats.set(a,b)}
    o.material=b});
  }catch(e){console.warn('bake não carregado',e)}
 }
