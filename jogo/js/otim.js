@@ -7,9 +7,11 @@ const campo=new THREE.Frustum(),mat=new THREE.Matrix4();
 export function otimizar(map,cena){
  const total=new THREE.Box3().setFromObject(map),tam=total.getSize(new THREE.Vector3()),v=new THREE.Vector3(),malhas=[];
  map.traverse(o=>{if(o.isMesh)malhas.push(o)});
+ const corte=new URLSearchParams(location.search).has('corte');
  const faixa=(p,min,t)=>Math.max(0,Math.min(G-1,Math.floor((p-min)/t*G)));
  for(const o of malhas){const g=o.geometry,p=g.attributes.position,I=g.index,N=I?I.count:p.count,partes=new Map();
   for(let i=0;i<N;i+=3){const t=[0,1,2].map(k=>I?I.getX(i+k):i+k);let x=0,z=0;
+   const u=g.attributes.uv3?.array;if(corte&&u&&t.every(j=>u[j*2]===128&&u[j*2+1]===128))continue;
    for(const j of t){v.fromBufferAttribute(p,j).applyMatrix4(o.matrixWorld);x+=v.x/3;z+=v.z/3}
    const num=faixa(z,total.min.z,tam.z)*G+faixa(x,total.min.x,tam.x)+1;let b=partes.get(num);if(!b)partes.set(num,b={i:[],caixa:new THREE.Box3()});
    for(const j of t){b.i.push(j);b.caixa.expandByPoint(v.fromBufferAttribute(p,j))}}

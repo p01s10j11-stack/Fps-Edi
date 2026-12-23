@@ -11,7 +11,7 @@ const MINIMO=[.12,.125,.14];             // nada fica preto
 const ESCALA=.45, ALT=.25*.45;           // iguais aos de jogo.js
 const ALCANCE=4;                          // maior luz gravável
 const arg=(n,d)=>{const i=process.argv.indexOf('--'+n);return i<0?d:+process.argv[i+1]};
-const TAM=arg('tam',2048), RAIOS=arg('raios',36);
+const TAM=arg('tam',2048), RAIOS=arg('raios',64);
 const raiz=path.join(path.dirname(fileURLToPath(import.meta.url)),'..'), MAPA=path.join(raiz,'jogo/modelos/mapa.glb'), SAIDA=path.join(raiz,'jogo/luz');
 const T0=Date.now(), log=s=>console.log(`[${((Date.now()-T0)/1000).toFixed(0)}s] ${s}`);
 function norm(a){const l=Math.hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l]}
@@ -174,7 +174,7 @@ for(let k=ini;k<texels.length;k++){
       px+=ex*d+m0*.008;py+=ey*d+m1*.008;pz+=ez*d+m2*.008;kr*=alb[0];kg*=alb[1];kb*=alb[2];
       const nl2=m0*SOL_DIR[0]+m1*SOL_DIR[1]+m2*SOL_DIR[2];
       if(nl2>0&&raio(px,py,pz,SOL_DIR[0],SOL_DIR[1],SOL_DIR[2],400,true)<0){r+=kr*SOL[0]*nl2;g+=kg*SOL[1]*nl2;b+=kb*SOL[2]*nl2}
-      if(q2===1){const c=.35+.25*m1;r+=kr*c;g+=kg*c*1.05;b+=kb*c*1.2;break}
+      if(q2===2){const c=.35+.25*m1;r+=kr*c;g+=kg*c*1.05;b+=kb*c*1.2;break}
       let vx=rnd()*2-1,vy=rnd()*2-1,vz=rnd()*2-1;const l=Math.hypot(vx,vy,vz)||1;[ex,ey,ez]=norm([m0+vx/l,m1+vy/l,m2+vz/l]);
       acerto=raio(px,py,pz,ex,ey,ez,400);if(acerto<0){const c=ey<0?CHAO:CEU_HOR;r+=kr*c[0];g+=kg*c[1];b+=kb*c[2];break}}}
   const inv=1/(raizN*raizN);IND[o*3]=r*inv;IND[o*3+1]=g*inv;IND[o*3+2]=b*inv}
@@ -188,7 +188,7 @@ for(const o of texels){let r=0,g=0,b=0,w=0;const x=o%TAM,y=(o/TAM)|0;
   img[o*3]=DIR[o*3]+r/w+MINIMO[0];img[o*3+1]=DIR[o*3+1]+g/w+MINIMO[1];img[o*3+2]=DIR[o*3+2]+b/w+MINIMO[2];cheio[o]=1}
 for(let p=0;p<3;p++){const novo=[];for(let o=0;o<TAM*TAM;o++){if(cheio[o])continue;for(const q of[o-1,o+1,o-TAM,o+TAM])if(cheio[q]===1){img.copyWithin(o*3,q*3,q*3+3);novo.push(o);break}}for(const o of novo)cheio[o]=1}
 // levanta só as sombras profundas (interiores), sem lavar o lado de fora
-for(let i=0;i<img.length;i+=3){const L=img[i]*.3+img[i+1]*.6+img[i+2]*.1,g=1+.35*Math.exp(-L*4)/(L+.08);img[i]*=g;img[i+1]*=g;img[i+2]*=g}
+for(let i=0;i<img.length;i+=3){const L=img[i]*.3+img[i+1]*.6+img[i+2]*.1,g=1+.45*Math.exp(-L*4)/(L+.08);img[i]*=g;img[i+1]*=g;img[i+2]*=g}
 for(let y=0;y<8;y++)for(let x=0;x<8;x++)img.set([.45,.48,.55],(y*TAM+x)*3);
 const bytes=Buffer.alloc(TAM*TAM*3);for(let i=0;i<bytes.length;i++)bytes[i]=Math.round(255*srgb(Math.min(1,img[i]/ALCANCE)));
 fs.mkdirSync(SAIDA,{recursive:true});fs.rmSync(parcial,{force:true});fs.rmSync(cacheVis,{force:true});

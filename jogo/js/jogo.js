@@ -41,13 +41,13 @@ const loading=(async()=>{
  const map=andamento((await gl.loadAsync(`modelos/mapa.glb?v=${(await bake)?.mapa??0}`)).scene);const S=.45;map.scale.setScalar(S);map.position.y=.25*S;map.traverse(o=>{const m=o.material;if(!m)return;m.side=THREE.DoubleSide;m.metalness=0;if(m.map){m.map.anisotropy=cfg.tex;texs.push(m.map)}});scene.add(map);map.updateMatrixWorld(true);await aplicarLuz(map);map.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false});
  const T=F(W.tris(),2600000),v=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],e=new THREE.Triangle();let n=0;
  map.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,I=o.geometry.index,N=I?I.count:p.count;for(let i=0;i<N&&n<2599990;i+=3){v.forEach((q,j)=>q.fromBufferAttribute(p,I?I.getX(i+j):i+j).applyMatrix4(o.matrixWorld));if(e.set(...v).getArea()<.01)continue;for(const q of v){T[n++]=q.x;T[n++]=q.y;T[n++]=q.z}}});
- W.load(n);HUD.mapa(T,n);otimizar(map,scene);sombras(map);box=true;
+ W.load(n);HUD.mapa(T,n);otimizar(map,scene);if(!movel&&cfg.flash)sombras(map);box=true;
 })();
 const vm=new THREE.Group();cam.add(vm);scene.add(cam);let armas=[],qual=0,A=null,flashO=0;
 const sol=new THREE.DirectionalLight(0xffe2b8,1.3);sol.position.set(3,5,2);scene.add(sol);scene.environment=scene.background;scene.environmentIntensity=.25;
 // clarão: foco largo saindo do cano, com sombra (paredes bloqueiam a luz)
 const luz=new THREE.SpotLight(0xffa040,0,14,1.25,.6,1.4);luz.position.set(.22,-.2,-.15);luz.target.position.set(0,-.05,-4);cam.add(luz,luz.target);
-R.shadowMap.enabled=true;luz.castShadow=true;luz.shadow.mapSize.set(512,512);luz.shadow.camera.near=.05;luz.shadow.bias=-.002;luz.shadow.normalBias=.03;luz.shadow.autoUpdate=false;luz.shadow.needsUpdate=true;
+const clarao=!movel&&!!cfg.flash;R.shadowMap.enabled=clarao;luz.visible=clarao;luz.castShadow=true;luz.shadow.mapSize.set(512,512);luz.shadow.camera.near=.05;luz.shadow.bias=-.002;luz.shadow.normalBias=.03;luz.shadow.autoUpdate=false;luz.shadow.needsUpdate=true;
 // o mapa continua com o bake e passa a receber SOMENTE a luz do clarão
 function sombras(map){const so=lights([luz]),feitos=new Map();map.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const a=o.material;let b=feitos.get(a);
  if(!b){if(a.isMeshBasicMaterial){b=new THREE.MeshLambertNodeMaterial();for(const k of['name','map','color','side','alphaTest','transparent','opacity','lightMap','lightMapIntensity'])if(a[k]!=null)b[k]=a[k];b.envMap=null;b.lightsNode=so}else b=a;feitos.set(a,b)}o.material=b})}
@@ -57,6 +57,7 @@ let bots=[],avatares=[],meu=0;try{meu=Math.max(0,Math.min(2,+localStorage.getIte
 let armasFP=[];
 let montar=()=>{};
 const gun=(async()=>{const[as,ms]=await Promise.all([Promise.all(ARMAS.map(a=>arma(gl,a).then(andamento))),Promise.all(MODELOS.map(n=>base(gl,n).then(andamento)))]);
+ if(movel)for(const r of[...as.map(a=>a.cena),...ms])r.traverse(o=>{const m=o.material;if(o.isMesh&&!m.isMeshLambertMaterial)o.material=new THREE.MeshLambertMaterial({name:m.name,map:m.map,color:m.color,side:m.side,alphaTest:m.alphaTest,transparent:m.transparent,opacity:m.opacity})});
  armas=as;armas.forEach((a,i)=>a.olho=olho(a,i===2));const dados=armas.map(maos),fuzis=armas.map(fuzilDe);HUD.armas(fuzis,ARMAS);const rec=ARMAS.map(a=>a.rec);
  const criar=c=>{const p=personagem(ms[c],c,fuzis,dados,rec);p.g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(p.g);const s=sombra(scene),um=p.g.updateMatrixWorld;p.g.updateMatrixWorld=f=>{if(p.g.visible)um.call(p.g,f)};return{...p,c,s,oc:oclusor(scene),far:impostores.sprite(scene),bit:0,acc:0,x:0,z:0,w:0}};
  montar=()=>{for(const o of bots)scene.remove(o.g,o.oc,o.far,o.s);const outros=[0,1,2].filter(c=>c!==meu);bots=Array.from({length:7},(_,i)=>criar(outros[i%2]))};
