@@ -6,8 +6,12 @@ export const ARMAS=[
  {nome:'Saiga',arq:'fps_saiga_animations',eye:[0,.473,0],s:.62,mag:8,cool:.4,dano:50,rec:2,fogo:/Fire/,recarga:/Reload_Fast/,som:1500},
  {nome:'Sniper',arq:'fps_animations_sniper_rifle',eye:[0,.23,0],s:1,mag:5,cool:1.6,dano:100,rec:3.2,fogo:/Shot_nosight/,recarga:/Reload$/,som:900}];
 export async function arma(gl,a){
- const g=await gl.loadAsync(`modelos/${a.arq}.glb`);
- g.scene.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;const m=o.material;m.metalness=0;m.roughness=.85;m.envMapIntensity=0});
+ const g=await gl.loadAsync(`modelos/${a.arq}.glb`),P=g.parser,espera=[];
+ g.scene.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;const m=o.material,i=P.associations.get(m)?.materials;
+  const t=P.json.materials[i]?.extensions?.KHR_materials_pbrSpecularGlossiness?.diffuseTexture;
+  if(t)espera.push(P.getDependency('texture',t.index).then(x=>{x.colorSpace=THREE.SRGBColorSpace;m.map=x;m.color.set(0xffffff);m.needsUpdate=true}));
+  m.metalness=0;m.roughness=.85;m.envMapIntensity=0});
+ await Promise.all(espera);
  const vm=new THREE.Group(),giro=new THREE.Group();giro.rotation.y=Math.PI;giro.scale.setScalar(a.s);
  g.scene.position.set(-a.eye[0],-a.eye[1],-a.eye[2]);giro.add(g.scene);vm.add(giro);
  const mixer=new THREE.AnimationMixer(g.scene),ac=re=>mixer.clipAction(g.animations.find(c=>re.test(c.name)));
