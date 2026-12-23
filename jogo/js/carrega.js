@@ -14,6 +14,6 @@ export async function baixa(url,tentativa=1){
  catch(e){if(tentativa<3)return baixa(url,tentativa+1);throw e}}
 export const etapa=x=>{feitos++;mostrar(0,'Montando o mapa e os personagens…');return x};
 export async function pronto(preparar){
- mostrar(96,'Preparando os gráficos…');try{await preparar();await document.fonts.ready}catch(e){console.warn(e)}
+ mostrar(96,'Preparando os gráficos…');try{await Promise.race([preparar(),new Promise(r=>setTimeout(r,8000))]);await document.fonts.ready}catch(e){console.warn(e)}
  mostrar(100,'Pronto!');const t=$('carga');setTimeout(()=>{t.style.opacity=0;setTimeout(()=>t.remove(),300)},200)}
 export function falha(){if(!$('carga'))return;$('ct').textContent='Não foi possível carregar. Toque para tentar de novo.';$('carga').onclick=()=>location.reload()}

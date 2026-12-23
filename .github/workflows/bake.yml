@@ -1,0 +1,27 @@
+name: Bake de luz
+on:
+  workflow_dispatch:
+    inputs:
+      raios: {description: 'Raios por ponto (mais = melhor e mais lento)', default: '144'}
+      tam: {description: 'Tamanho da textura de luz', default: '2048', type: choice, options: ['1024','2048','4096']}
+permissions:
+  contents: write
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: cd bake && npm install && node bake.mjs --raios "$RAIOS" --tam "$TAM"
+        env:
+          RAIOS: ${{ inputs.raios }}
+          TAM: ${{ inputs.tam }}
+      - run: |
+          git config user.name bake
+          git config user.email bake@users.noreply.github.com
+          git add jogo/luz/luz.webp jogo/luz/luz.bin jogo/luz/luz.json
+          git commit -m "Atualiza a luz (bake)"
+          git pull --rebase
+          git push

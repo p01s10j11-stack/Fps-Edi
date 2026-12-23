@@ -81,9 +81,9 @@ NOMES.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b
 abas.forEach(a=>a.onclick=()=>{const on=!a.classList.contains('on');abas.forEach(x=>x.classList.toggle('on',on&&x===a));secs.forEach((s,i)=>s.hidden=!on||i!=a.dataset.s)});
 oncontextmenu=e=>e.preventDefault();
 const aplicar=()=>{PMAX=escala=cfg.res/100;R.setPixelRatio(escala);cam.far=cfg.dist;cam.updateProjectionMatrix();scene.environment=cfg.ref?scene.background:null;for(const t of texs){t.anisotropy=cfg.tex;t.needsUpdate=true}};
-const desenhar=()=>{$('gfx3').innerHTML=ITENS.map(([k,n,o,f=v=>v?'Ligado':'Desligado'])=>`<p>${n}<select data-k="${k}">${o.map(v=>`<option value="${v}"${v==cfg[k]?' selected':''}>${f(v)}</option>`).join('')}</select></p>`).join('');document.querySelectorAll('.pr button[data-p]').forEach(b=>b.classList.toggle('on',Object.entries(PRE[b.dataset.p]).every(([k,v])=>cfg[k]==v)))};
-const mudar=novo=>{const aa=cfg.aa;Object.assign(cfg,novo);let salvo=false;try{localStorage.setItem('gfx3',JSON.stringify(cfg));salvo=true}catch{}aplicar();desenhar();if(aa!=cfg.aa&&salvo){if(!play)location.reload();else $('gfx3').insertAdjacentHTML('beforeend','<p><b>Antialiasing muda ao recarregar</b></p>')}};
-document.querySelectorAll('.pr button[data-p]').forEach(b=>b.onclick=()=>mudar(PRE[b.dataset.p]));$('gfx3').onchange=e=>mudar({[e.target.dataset.k]:+e.target.value});aplicar();desenhar();
+const desenhar=()=>{$('gfx').innerHTML=ITENS.map(([k,n,o,f=v=>v?'Ligado':'Desligado'])=>`<p>${n}<select data-k="${k}">${o.map(v=>`<option value="${v}"${v==cfg[k]?' selected':''}>${f(v)}</option>`).join('')}</select></p>`).join('');document.querySelectorAll('.pr button[data-p]').forEach(b=>b.classList.toggle('on',Object.entries(PRE[b.dataset.p]).every(([k,v])=>cfg[k]==v)))};
+const mudar=novo=>{const aa=cfg.aa;Object.assign(cfg,novo);let salvo=false;try{localStorage.setItem('gfx3',JSON.stringify(cfg));salvo=true}catch{}aplicar();desenhar();if(aa!=cfg.aa&&salvo){if(!play)location.reload();else $('gfx').insertAdjacentHTML('beforeend','<p><b>Antialiasing muda ao recarregar</b></p>')}};
+document.querySelectorAll('.pr button[data-p]').forEach(b=>b.onclick=()=>mudar(PRE[b.dataset.p]));$('gfx').onchange=e=>mudar({[e.target.dataset.k]:+e.target.value});aplicar();desenhar();
 // no celular cada botão só aparece quando serve para alguma coisa
 const botoes=(vivo,pode)=>{for(const i of['tf','tf2','ta','tj','tw','pad','zona','tr']){const e=$(i),off=!(i==='tr'?vivo&&pode:vivo);if(e.classList.contains('off')===off)continue;e.classList.toggle('off',off);if(off){if(i==='tr')reload=0;else if(i==='tj')jump=0;else if(i==='tf'||i==='tf2')fire=0;else if(i==='ta'){aiming=0;e.classList.remove('on')}else if(i==='zona')solta()}}};
 const travar=()=>{try{R.domElement.requestPointerLock()?.catch?.(()=>{})}catch{}};
@@ -105,7 +105,7 @@ hold($('tf'),()=>fire=1,e=>look(e.clientX-$('tf').x,e.clientY-$('tf').y,.006),()
 $('ta').onpointerdown=e=>{e.preventDefault();aiming^=1;$('ta').classList.toggle('on',!!aiming);navigator.vibrate?.(15)};hold($('tj'),()=>jump=1,null,()=>jump=0);hold($('tr'),()=>reload=1,null,()=>reload=0);
 const begin=s=>{W.start();W.place(s);play=true;hits=[];$('b').hidden=true;$('menu').hidden=true;$('x').hidden=false;if(touch)for(const i of['zona','pad','tw','tf','tf2','tj','tr','ta'])$(i).hidden=false;yaw=F(W.ents(),64)[3];pitch=0;end=0;const E=F(W.ents(),64);[px,py,pz]=E;$('mn').hidden=!touch;if(!touch&&!document.pointerLockElement)pausar()};
 let loaded=false,arrived=false;
-Promise.all([loading,gun]).then(async()=>{await pronto(()=>R.compileAsync(scene,cam));loaded=true;if(!queued)$('b').textContent='Jogar'},e=>{falha();$('b').textContent='Erro ao carregar';console.error(e)});
+Promise.all([loading,gun]).then(async()=>{await pronto(()=>{});loaded=true;if(!queued)$('b').textContent='Jogar'},e=>{falha();$('b').textContent='Erro ao carregar';console.error(e)});
 const cheia=()=>{if(!matchMedia('(pointer:coarse)').matches&&!navigator.maxTouchPoints)return;const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(f&&!document.fullscreenElement)Promise.resolve(f.call(d,{navigationUI:'hide'})).then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})};
 $('b').onclick=async()=>{cheia();if(play)return touch?voltar():travar();if(queued)return;queued=true;try{ac=new AudioContext()}catch{}$('b').textContent='Carregando…';if(!touch)travar();await Promise.all([loading,gun]);arrived=true;if(!rede&&!play)begin(0)};
 const estado=()=>{const E=ents,h=hits.splice(0),f=shotFlag;shotFlag=0;return{ch:meu,ready:arrived,x:E[0],y:E[1],z:E[2],yaw:E[3],fire:f,wp:qual,rl:game[3]>0?1:0,hits:h}};
@@ -126,7 +126,7 @@ let visto=0,lido=0,delay=0,shown=0,pending=false,quadros=0,soma=0,ultimo=0,hud=0
 const measure=start=>{if(pending||quadros%30)return;pending=true;const done=()=>{delay=performance.now()-start;pending=false};
  const dev=R.backend.device,g=R.backend.gl;if(dev)dev.queue.onSubmittedWorkDone().then(done);else{const s=g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE,0);g.flush();const poll=()=>{if(g.getSyncParameter(s,g.SYNC_STATUS)===g.SIGNALED){g.deleteSync(s);done()}else setTimeout(poll,4)};setTimeout(poll,4)}};
 const ritmo=t=>{if(ultimo){soma+=t-ultimo;quadros++}ultimo=t;if(t-shown<1000||!quadros)return;shown=t;const ms=soma/quadros;soma=0;quadros=0;
- $('fps').textContent=`${Math.round(1000/ms)} FPS · ${delay.toFixed(0)} ms · ${Math.round(escala*100)}% · chunks ${contagem.v}/${contagem.t} · ${R.info.render.drawCalls} draws`;
+ $('fps').textContent=`${Math.round(1000/ms)} FPS · ${delay.toFixed(0)} ms · ${Math.round(escala*100)}% · chunks ${contagem.v}/${contagem.t}`;
  if(!play)return;const alvo=cfg.fps===30?33.3:16.7,nova=!cfg.auto?PMAX:ms>alvo*1.15?Math.max(.6,escala-.1):ms<alvo*1.05?Math.min(PMAX,escala+.05):escala;if(nova!==escala){escala=nova;R.setPixelRatio(escala)}};
 let marca=0,uh=0;
 R.setAnimationLoop(t=>{const passo=!play?33:cfg.fps?1000/(cfg.fps+2):1;if(t-marca<passo-1)return;marca=t-marca>passo*2?t:marca+passo;ritmo(t);const start=performance.now(),dt=Math.max(.001,Math.min(.05,(t-t0)/1000));t0=t;
@@ -186,4 +186,4 @@ R.setAnimationLoop(t=>{const passo=!play?33:cfg.fps?1000/(cfg.fps+2):1;if(t-marc
  if(ph==3){const rank=[0,...vivos].map(i=>[name(i),E[i*8+5]]).sort((a,b)=>b[1]-a[1]),w=rank.filter(r=>r[1]==rank[0][1]).map(r=>r[0]);end+=.13;$('mid').textContent=(w.length>1?'Empate!':w[0]+' venceu!')+'\nPRÓXIMA PARTIDA';if(!rede&&end>6)begin(0)}
  else $('mid').textContent=ph==1?Math.ceil(tm):E[4]<=0?'Você quebrou!':'';
  }
- vm.visible=E[4]>0&&lente<.98;if(A&&vm.visible)armasFP[meu]?.(vm,A,cam);visiveis(R,cam);R.render(scene,cam);measure(start)});
+ vm.visible=E[4]>0&&lente<.98;if(A&&vm.visible)if(location.search.includes('bracos'))armasFP[meu]?.(vm,A,cam);visiveis(R,cam);R.render(scene,cam);measure(start)});
