@@ -3,7 +3,8 @@ const raiz=document.getElementById('hud');
 raiz.innerHTML=`<div class="placar"><div class="lado"><span>Você</span><b id="hk">0</b></div><div class="tempo"><b id="ht"></b><span id="hp"></span></div><div class="lado r"><span id="hrn"></span><b id="hrk">0</b></div></div>
 <div class="esq"><div class="vida"><div><span id="he">Vida</span><b id="hv">100</b></div><div class="barra"><i id="hb"></i></div></div><div class="p mapa"><canvas id="hm" width="440" height="440"></canvas><b>Radar</b></div></div>
 <div class="feed" id="hf"></div>
-<div class="p arma"><header><b id="hn"></b><span id="htipo"></span></header><canvas id="hg" width="564" height="192"></canvas><footer><strong id="ha"></strong><div class="balas" id="hbl"></div></footer></div>`;
+<div class="arma" id="hcard"><header><b id="hn"></b><span id="htipo"></span></header><canvas id="hg"></canvas></div>
+<div class="muni"><strong id="ha"></strong><div class="balas" id="hbl"></div></div>`;
 const $=id=>document.getElementById(id),txt=(id,v)=>{const e=$(id);if(e.textContent!==String(v))e.textContent=v};
 const tela=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 // minimapa: desenhado uma vez a partir dos triângulos do mapa (mais claro = mais alto)
@@ -34,14 +35,19 @@ export function kill(a,b,arma,eu,morri){const f=$('hf'),d=document.createElement
  const s=(t,c)=>{const e=document.createElement(c==='arma'?'em':'span');e.textContent=t;if(c&&c!=='arma')e.className=c;return e};
  d.append(s(a,eu?'az':'vm'),s(arma,'arma'),s(b,morri?'az':eu?'vm':''));f.append(d);while(f.children.length>4)f.firstChild.remove();
  setTimeout(()=>d.style.opacity=0,5000);setTimeout(()=>d.remove(),5600)}
-let vidaAntes=100;
+let vidaAntes=100,some=0;
+// reinicia a animação do lado que pontuou
+function pulsar(e){const l=e.closest('.lado');l.classList.remove('bum');void l.offsetWidth;l.classList.add('bum')}
+// cartão da arma: aparece só na troca
+function mostrar(){const c=$('hcard');c.classList.add('ver');clearTimeout(some);some=setTimeout(()=>c.classList.remove('ver'),2200)}
 export function atualizar(s){const v=Math.ceil(s.hp),b=$('hb');
  txt('hv',v);b.style.width=v+'%';const k=Math.max(0,v-50)/50;b.style.background=v>50?`hsl(${48+32*k} ${62-34*k}% ${55+8*k}%)`:`hsl(${v*.96} 62% 52%)`; // verde bege → amarelo → vermelho
  txt('he',v<=0?'Abatido':s.hp>vidaAntes&&v<100?'Recuperando':v<35?'Vida crítica':'Vida');vidaAntes=s.hp;
- txt('hk',s.eu);txt('hrn',s.rival?.nome??'Sem rival');txt('hrk',s.rival?.k??0);
- txt('ht',s.tempo===null?'--':`${s.tempo/60|0}:${String(s.tempo%60).padStart(2,'0')}`);txt('hp',`${s.pos}º de ${s.total}`);
+ if($('hk').textContent!==String(s.eu))pulsar($('hk'));if($('hrk').textContent!==String(s.rival?.k??0))pulsar($('hrk'));
+ txt('hk',s.eu);txt('hrn',s.rival?.nome??'Sem rival');txt('hrk',s.rival?.k??0);$('ht').parentElement.classList.toggle('fim',s.tempo!==null&&s.tempo<=10);
+ txt('ht',s.tempo===null?'--':`${s.tempo/60|0}:${String(s.tempo%60).padStart(2,'0')}`);txt('hp',`${s.pos}/${s.total}`);
  const a=nomes[s.qual],balas=$('hbl');
- if(a&&atual!==s.qual){atual=s.qual;txt('hn',a.nome);txt('htipo',TIPOS[s.qual]);const q=$('hg'),f=fotos[s.qual];q.width=f.width;q.height=f.height;q.getContext('2d').drawImage(f,0,0);
+ if(a&&atual!==s.qual){atual=s.qual;mostrar();txt('hn',a.nome);txt('htipo',TIPOS[s.qual]);const q=$('hg'),f=fotos[s.qual];q.width=f.width;q.height=f.height;q.getContext('2d').drawImage(f,0,0);
   balas.replaceChildren(...Array.from({length:a.mag},()=>document.createElement('i')))}
  if(a){const n=s.rl===null?s.ammo:Math.floor(s.rl*a.mag);[...balas.children].forEach((e,i)=>e.className=i<n?'':'v');
   const t=s.rl===null?`${s.ammo} <small>/ ${a.mag}</small>`:'<small>Recarregando</small>';if($('ha').dataset.v!==t){$('ha').dataset.v=t;$('ha').innerHTML=t}}
