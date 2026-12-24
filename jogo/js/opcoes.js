@@ -4,7 +4,6 @@ const $=id=>document.getElementById(id);
 const EFEITOS=['Desligados','Só cor','Cor + vinheta','Borrão leve','Completos'];
 // [chave, título, [[valor,rótulo]...], colunas]
 const GRUPOS=[
- ['hd','Qualidade da textura',[[0,'Textura normal'],[1,'Textura HD']],2],
  ['tex','Nitidez ao longe',[[1,'Simples'],[4,'4x'],[8,'8x'],[16,'16x']],2],
  ['fps','Limite de FPS',[[30,'30'],[60,'60'],[0,'Livre']],3]];
 const LIGA=[['aa','Suavizar bordas'],['ref','Reflexos'],['flash','Clarão do tiro'],['auto','Resolução automática'],['luz','Relevo Ultra'],['cont','Contador de FPS']];

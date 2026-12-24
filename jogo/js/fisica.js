@@ -27,7 +27,7 @@ export function criarFisica(scene,parede){
   const c={g,P,A,chao,U:new Float32Array(N*2),liga,bacia,idade:0,quieto:0,q:0,cab,B0:base(P).invert(),Q0:bacia.getWorldQuaternion(Q()),off:W(bacia).sub(pts[0]),
    seg:[[espinha,cab,0,1],[pesc,cab,1,2],[bra[0],ante[0],3,5],[ante[0],mao[0],5,7],[bra[1],ante[1],4,6],[ante[1],mao[1],6,8],[coxa[0],can[0],9,11],[can[0],pe[0],11,13],[coxa[1],can[1],10,12],[can[1],pe[1],12,14]].filter(s=>s[0])};
   if(semCabeca)cab.scale.setScalar(.001);
-  corpos.push(c);chutar(c,dx,dz,forca,alt);if(corpos.length>8)remover(corpos.reduce((a,b)=>b.idade>a.idade?b:a));return c}
+  corpos.push(c);chutar(c,dx,dz,forca,alt);if(corpos.length>4)remover(corpos.reduce((a,b)=>b.idade>a.idade?b:a));return c}
  function passoFixo(c,h){const{P,A,chao,liga}=c;c.q++;
   for(let i=0;i<N;i++){const k=i*3;
    for(let e=0;e<3;e++){const v=(P[k+e]-A[k+e])*.975;A[k+e]=P[k+e];P[k+e]+=v}P[k+1]-=13*h*h}
@@ -51,7 +51,7 @@ export function criarFisica(scene,parede){
  function empurrar(c,p){const{P}=c;for(let i=0;i<N;i++){const k=i*3,dx=P[k]-p[0],dz=P[k+2]-p[2],r=Math.hypot(dx,dz);if(r<.17&&r>1e-4&&P[k+1]>p[1]-.1&&P[k+1]<p[1]+.5){const f=(.17-r)/r*.5;P[k]+=dx*f;P[k+2]+=dz*f;c.quieto=0}}}
  const cx=new Float32Array(6);
  function passo(dt,vivos,ver){resto=Math.min(.05,resto+dt);const h=1/60;let n=0;while(resto>=h){resto-=h;n++}
-  for(let i=corpos.length-1;i>=0;i--){const c=corpos[i];if((c.idade+=dt)>25){remover(c);continue}
+  for(let i=corpos.length-1;i>=0;i--){const c=corpos[i];if((c.idade+=dt)>10){remover(c);continue}
    const P=c.P;cx[0]=P[0]-.7;cx[1]=P[1]-.3;cx[2]=P[2]-.7;cx[3]=P[0]+.7;cx[4]=P[1]+.7;cx[5]=P[2]+.7;
    c.g.visible=!ver||ver(cx);
    for(const p of vivos)empurrar(c,p);

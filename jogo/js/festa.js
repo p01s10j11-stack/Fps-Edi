@@ -2,22 +2,7 @@
 import * as THREE from 'three';
 const DROP=24; // segundo em que o trap2 explode: tem de cair junto com o fim da partida
 const FAIXAS={trap1:{bpm:117.5,fase:.28},trap2:{bpm:86.15,fase:DROP%(60/86.15)}};
-export function criarTrilha(){
- let ac,at=null,quer='trap1';const B={},pedido={};
- const pede=n=>{if(pedido[n])return;pedido[n]=1;fetch('sons/'+n+'.mp3').then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(b=>{B[n]=b;if(n===quer&&!at)tocar(n)}).catch(()=>pedido[n]=0)};
- function tocar(n,desde=0){if(!B[n]){quer=n;return}const t=ac.currentTime;
-  if(at){at.g.gain.setTargetAtTime(0,t,.35);at.s.stop(t+1.6)}
-  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=B[n];s.loop=true;g.gain.value=0;g.gain.setTargetAtTime(.38,t,.3);s.connect(g).connect(ac.destination);s.start(t,desde);at={n,s,g,t0:t-desde}}
- return{
-  ligar(c){ac??=c},
-  // chamada a cada quadro; devolve a batida (0 a 1)
-  passo(fase,resta){if(!ac)return 0;
-   if(fase===1||fase===2)pede('trap1');if(fase===2&&resta<90)pede('trap2');
-   if(fase===2&&resta<=DROP&&resta>1&&at?.n!=='trap2')tocar('trap2',DROP-resta);
-   else if(fase===2&&resta>DROP+1&&at?.n==='trap2')tocar('trap1');
-   if(!at)return 0;const f=FAIXAS[at.n],p=60/f.bpm,x=(ac.currentTime-at.t0)%B[at.n].duration-f.fase;return Math.exp(-((x%p+p)%p)*9)},
-  abaixa(){if(at){const t=ac.currentTime;at.g.gain.setTargetAtTime(.24,t,.02);at.g.gain.setTargetAtTime(.38,t+.15,.25)}}}}
-const el=(css,pai=document.body)=>{const d=document.createElement('div');d.style.cssText=css;pai.append(d);return d};
+export function criarTrilha(){return{ligar(){},passo:()=>0,abaixa(){}}}
 export function criarPodio(){
  const d=el('position:fixed;inset:0;z-index:8;display:none;align-items:flex-end;justify-content:center;gap:10px;padding-bottom:18vh;background:#000a;pointer-events:none;color:#fff;font:600 18px system-ui;text-align:center');
  return{mostra(rank){if(d.style.display==='flex')return;d.replaceChildren();

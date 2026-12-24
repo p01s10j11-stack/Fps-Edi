@@ -42,7 +42,7 @@ let ac;
 let passada=0,balX=0,balY=0,corre=0,ar=0;
 const $=id=>document.getElementById(id);
 const movel=matchMedia('(pointer:coarse)').matches;
-let cfg={filtro:0,cont:1,...PRE[movel?0:1]};try{Object.assign(cfg,JSON.parse(localStorage.getItem('gfx5')))}catch{}
+let cfg={filtro:0,cont:1,...PRE[movel?0:1]};try{Object.assign(cfg,JSON.parse(localStorage.getItem('gfx6')))}catch{}
 if(seguro)Object.assign(cfg,{hd:0,ref:0,aa:0,ef:0,filtro:1,res:65,luz:0,tex:1});
 let apiEsc='auto';try{apiEsc=localStorage.getItem('api')||'auto'}catch{}
 let gpu=false;try{if(!seguro&&!location.search.includes('webgl')&&(location.search.includes('webgpu')||apiEsc==='webgpu'||(apiEsc==='auto'&&!movel))&&!sessionStorage.getItem('semgpu'))gpu=!!await navigator.gpu?.requestAdapter({powerPreference:'high-performance'})}catch{}
@@ -154,7 +154,7 @@ oncontextmenu=e=>e.preventDefault();
 const aplicar=()=>{PMAX=escala=cfg.res/100;R.setPixelRatio(escala);cam.far=cfg.dist;$('fps').style.visibility=cfg.cont?'':'hidden';cam.updateProjectionMatrix();scene.environment=cfg.ref?scene.background:null;ultra.value=cfg.luz;sol.intensity=cfg.luz?3:2.4;scene.environmentIntensity=cfg.luz?.5:.25;for(const t of texs)if(t.anisotropy!==cfg.tex){t.anisotropy=cfg.tex;t.needsUpdate=true}};
 // a suavização das bordas só muda recriando o desenhista: recarrega e volta ao mesmo lugar
 const aaInicial=cfg.aa;
-criarOpcoes(cfg,()=>{try{localStorage.setItem('gfx5',JSON.stringify(cfg))}catch{}aplicar();$('recarregar').hidden=cfg.aa===aaInicial});
+criarOpcoes(cfg,()=>{try{localStorage.setItem('gfx6',JSON.stringify(cfg))}catch{}aplicar();$('recarregar').hidden=cfg.aa===aaInicial});
 $('recarregar').onclick=()=>{guardar();location.reload()};
 // posição guardada: recarregar a página (ou atualizar) não tira o jogador do lugar
 function guardar(){if(!play||ents[4]<=0)return;try{sessionStorage.setItem('pos',JSON.stringify({t:Date.now(),p:[ents[0],ents[1],ents[2]],yaw,pitch,qual}))}catch{}}
@@ -340,7 +340,7 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(!quadro(t,!
   const d=Math.hypot(e[0]-E[0],e[2]-E[2]);if((o.longe=d>(movel?8:16)+(o.longe?-1:1))&&!dead){impostores.mostrar(o.far,o.c,e,cam.position);continue}
   if(!dead)rotulos.mostra(i,name(i),e,cam,camera3?.parede);
   o.g.visible=true;
-  o.g.position.set(e[0],e[1]+(dead?.1:0),e[2]);o.sobe=Math.max(0,(o.sobe||0)-dt);o.g.rotation.set(o.sobe*o.sobe*3.5,e[3],0,'YXZ');X.anima(i,o,e,dt,dirT[i],t);o.andar(dead?null:e);
+  o.g.position.set(e[0],e[1]+(dead?.1:0),e[2]);o.sobe=Math.max(0,(o.sobe||0)-dt);o.g.rotation.set(o.sobe*o.sobe*3.5,e[3],0,'YXZ');X.anima(i,o,e,dt,dirT[i],t);if(dead||!o.bit)o.andar(dead?null:e);
   o.acc+=dt;const passo=movel?(d<5?1:2):(d<8?1:2);o.bit=(o.bit+1)%passo;if(!o.bit){o.anima(o.acc,armaDe(i),movendo,e[7]>.45?1:0,p.rl);o.acc=0}}
  if(eu){const morto=E[4]<=0,movendo=Math.hypot(E[0]-euX,E[2]-euZ)>.003;euX=E[0];euZ=E[2];if(movendo)euW+=dt*(speed>2.4?20:14);
   const chao=morto||caido[0]>0;

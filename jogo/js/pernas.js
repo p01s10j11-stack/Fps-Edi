@@ -11,7 +11,7 @@ export function criarPernas(g,coxas){
   return{c,j,pe,r:[c,j,pe].map(o=>o.quaternion.clone()),casa:raiz.worldToLocal(pe.getWorldPosition(V())),giro:pe.getWorldQuaternion(Q()),quadril:raiz.worldToLocal(c.getWorldPosition(V()))}}).filter(Boolean);
  const y0=g.position.y,esc=raiz.scale.x,H=P.length?(P[0].quadril.y)*esc:.5,passo=H*1.3;
  let ant=null,t0=0,fase=0,amp=0,dx=0,dz=-1,queda=0,mola=0,molaV=0,noAr=false,quadro=0;const chao=[];
- return e=>{const agora=performance.now()/1000,dt=Math.min(.05,agora-t0);t0=agora;
+ return e=>{const agora=performance.now()/1000,dt=Math.min(.1,agora-t0);t0=agora;
   for(const p of P)[p.c,p.j,p.pe].forEach((o,i)=>o.quaternion.copy(p.r[i]));
   quadro++;if(!e||!raiz.visible||!ant||dt<=0){ant=e&&e.slice(0,4);amp=mola=molaV=0;g.position.y=y0;g.rotation.set(0,0,0);return}
   const mx=e[0]-ant[0],mz=e[2]-ant[2],vy=(e[1]-ant[1])/dt,d=Math.hypot(mx,mz),vel=d/dt,yaw=e[3];ant=e.slice(0,4);

@@ -1,5 +1,5 @@
 // modelos e sons vêm de um único assets.zip, guardado no aparelho e aberto na carga
-const NOME='arena-v11',original=window.fetch.bind(window),URL_ZIP=new URL('assets.zip',location.href).href;
+const NOME='arena-v12',original=window.fetch.bind(window),URL_ZIP=new URL('assets.zip',location.href).href;
 async function baixar(){
  let cofre=null;try{cofre=await caches.open(NOME);const s=await cofre.match(URL_ZIP,{ignoreSearch:true,ignoreVary:true});if(s)return await s.blob()}catch(e){console.warn(e)}
  const r=await original(URL_ZIP);if(!r.ok)throw Error('assets.zip '+r.status);
