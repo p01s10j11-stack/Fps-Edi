@@ -10,7 +10,7 @@ export function criarFisica(scene,parede){
  const W=x=>x.getWorldPosition(V());
  const base=(P)=>{const x=V().set(P[30]-P[27],P[31]-P[28],P[32]-P[29]).normalize(),y=V().set(P[3]-P[0],P[4]-P[1],P[5]-P[2]).normalize();x.addScaledVector(y,-x.dot(y)).normalize();return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,V().crossVectors(x,y)))};
  function remover(c){scene.remove(c.g);const i=corpos.indexOf(c);if(i>=0)corpos.splice(i,1);if(pego?.c===c)pego=null}
- function chutar(c,dx,dz,forca){const f=.012*forca;for(let i=0;i<N;i++){const k=i*3,m=i<3?1.2:i>10?.6:1;c.A[k]-=dx*f*m;c.A[k+2]-=dz*f*m;c.A[k+1]-=f*.45*m}c.quieto=0}
+ function chutar(c,dx,dz,forca){const f=.012*forca;for(let i=0;i<N;i++){const k=i*3,m=i<3?1.2:i>10?.6:1;c.A[k]-=dx*f*m;c.A[k+2]-=dz*f*m;c.A[k+1]-=f*.45*m;if(i===11||i===12){c.A[k]-=dx*.012;c.A[k+2]-=dz*.012}if(i<2)c.A[k+1]+=.006}c.quieto=0}
  function morrer(fonte,dx,dz,semCabeca,forca=1.5){
   const g=clone(fonte);g.visible=true;g.traverse(m=>{if(/^arma\d/.test(m.name))m.visible=false;if(m.isMesh)m.frustumCulled=false});scene.add(g);g.updateMatrixWorld(true);const um=g.updateMatrixWorld;g.updateMatrixWorld=f=>{if(g.visible)um.call(g,f)};
   const bra=[/L_UpperArm|arm_upper_L_\d/i,/R_UpperArm|arm_upper_R_\d/i].map(r=>acha(g,r)),ante=[/L_Forearm|arm_lower_L_\d/i,/R_Forearm|arm_lower_R_\d/i].map(r=>acha(g,r)),mao=[/L_Hand|^hand_L/i,/R_Hand|^hand_R/i].map(r=>acha(g,r)),

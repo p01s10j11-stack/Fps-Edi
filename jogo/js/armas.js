@@ -82,14 +82,14 @@ export function personagem(molde,id,fuzis,dados,recargas){
  const acoes=fuzis.map((f,w)=>{const k=id+':'+w;if(!cache.has(k))cache.set(k,gravar(g,O,rest,w,dados[w],f.c));return cache.get(k)});
  const mixer=new THREE.AnimationMixer(g),A=acoes.map(c=>Object.fromEntries(Object.entries(c).map(([k,c])=>[k,mixer.clipAction(c)])));
  for(const a of A){a.fogo.setLoop(THREE.LoopOnce);a.recarga.setLoop(THREE.LoopOnce)}
- let arma=-1,atual=null,rl=0;
+ let arma=-1,atual=null,rl=0,atira=0;
  const raiz=new THREE.Group();raiz.add(g);raiz.scale.setScalar(.5);raiz.visible=false;
  return{g:raiz,andar:criarPernas(g,O.coxa),
   anima(dt,w,movendo,tiro,recarga){
    if(w!==arma){mixer.stopAllAction();armas.forEach((a,i)=>a.visible=i===w);arma=w;atual=null}
-   const a=A[w],novo=recarga&&!rl?'recarga':tiro&&!recarga?'fogo':null;rl=recarga;
+   const a=A[w],novo=recarga&&!rl?'recarga':tiro&&!recarga?'fogo':null;rl=recarga;atira=tiro?.8:atira-dt;
    const solta=atual===a.fogo||atual===a.recarga?!atual.isRunning():true;
-   const q=novo?a[novo]:solta?a[movendo?'andar':'parado']:atual;
+   const q=novo?a[novo]:solta?a[movendo&&atira<=0?'andar':'parado']:atual;
    if(q!==atual||(novo==='fogo'&&!q.isRunning())){atual?.stop();q.reset();if(novo==='recarga')q.setDuration(recargas[w]);q.play();atual=q}
    mixer.update(dt)}}}
 // malha parada da arma (sem os braços) para os personagens segurarem
