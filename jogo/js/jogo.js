@@ -1,3 +1,4 @@
+import './pacote.js';
 import {usarChao} from './pernas.js';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
