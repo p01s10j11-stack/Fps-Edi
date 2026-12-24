@@ -28,7 +28,7 @@ const OSSOS={braco:[/L_UpperArm|arm_upper_L_\d/i,/R_UpperArm|arm_upper_R_\d/i],a
 const acha=(c,re)=>{let r;c.traverse(o=>{if(!r&&o.isBone&&re.test(o.name))r=o});return r};
 export const MODELOS=['cod_black_ops_2_fbi_gmod','call_of_duty_ghosts_keegan_gmod','ctm_fbi_variantd_v2_-_csgo_karakteri'];
 export async function base(gl,n){const s=(await gl.loadAsync(`modelos/${n}.glb`)).scene;s.updateMatrixWorld(true);
- const b=new THREE.Box3().setFromObject(s,true),k=1.75/(b.max.y-b.min.y),c=b.getCenter(v());
+ const b=new THREE.Box3().setFromObject(s,true),cab=acha(s,/head/i),k=cab?1.57/(cab.getWorldPosition(v()).y-b.min.y):1.75/(b.max.y-b.min.y),c=b.getCenter(v());
  s.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material.metalness=0;o.material.roughness=.9}});
  const g=new THREE.Group();g.add(s);g.scale.setScalar(k);g.position.set(-c.x*k,-b.min.y*k,-c.z*k);const h=new THREE.Group();h.add(g);return h}
 // versão leve para os NPCs no celular: mesmos vértices e ossos, bem menos triângulos

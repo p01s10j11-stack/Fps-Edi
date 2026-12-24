@@ -8,7 +8,7 @@ export function criarBots(parede){
   o.set(e[i],e[i+1]+.35,e[i+2]);d.set(dx/len,0,dz/len);if(parede(o,d,len+.25)<len+.25)return false;
   o.x+=d.x*(len+.15);o.z+=d.z*(len+.15);if(parede(o,baixo,.8)>.6)return false;
   e[i]+=dx;e[i+2]+=dz;return true}
- function enxerga(e,i,j){o.set(e[i],e[i+1]+.55,e[i+2]);d.set(e[j]-e[i],e[j+1]-e[i+1],e[j+2]-e[i+2]);const len=d.length();return len>.1&&parede(o,d.divideScalar(len),len)>=len}
+ function enxerga(e,i,j){o.set(e[i],e[i+1]+.8,e[i+2]);d.set(e[j]-e[i],e[j+1]-e[i+1],e[j+2]-e[i+2]);const len=d.length();return len>.1&&parede(o,d.divideScalar(len),len)>=len}
  // mask: quais entidades são NPCs simulados aqui
  const passo=(dt,E,mask,ativo)=>{
   for(let n=1;n<8;n++){if(!(mask>>n&1))continue;const i=n*8,b=B[n],hp=E[i+4];

@@ -20,6 +20,8 @@ var vy: [8]f32 = @splat(0);
 var fallen: u32 = 0;
 export fn down(mask: u32) void { fallen = mask; }
 var mun: [8]u8 = @splat(15);
+var alert: [8]f32 = @splat(0);
+var lasthp: [8]f32 = @splat(100);
 var npc: u32 = 0; // bit i: a entidade i é um NPC simulado neste aparelho (só o host)
 export fn sim(mask: u32) void { npc = mask; }
 var H: [17]f32 = @splat(0); // tiros de NPC no quadro: total, depois pares (atirou, levou)
@@ -138,7 +140,7 @@ export fn start() void {
 }
 fn pos(i: usize, h: f32) V { return .{ E[i*8], E[i*8+1] + h, E[i*8+2] }; }
 fn free(i: usize, dir: V, len: f32) bool {
-  const w: f32 = if (i == 0) 0.14 else 0.22;
+  const w: f32 = 0.14;
   const side: V = .{ -dir[2]*w*K, 0, dir[0]*w*K };
   for ([3]f32{-1,0,1}) |o| for ([2]f32{0.72*K,1.45*K}) |h| { if (ray(pos(i,h) + side * @as(V, @splat(o)), dir, len) < len) return false; };
   return true;
@@ -155,12 +157,12 @@ fn under(i: usize, r: f32, tol: f32) u32 {
 fn rescue(i: usize, dt: f32) void {
   const e = E[i*8..][0..8];
   if (comp[cell(e[0], e[2])] == 0) away[i] += dt else away[i] = 0;
-  for (0..8) |k| { const a = @as(f32, @floatFromInt(k)) * m.pi / 4.0; const d: V = .{@cos(a),0,@sin(a)}; const r: f32 = if (i == 0) 0.2*K else 0.32*K; const t = ray(pos(i,1.0*K), d, r);
+  for (0..8) |k| { const a = @as(f32, @floatFromInt(k)) * m.pi / 4.0; const d: V = .{@cos(a),0,@sin(a)}; const r: f32 = 0.2*K; const t = ray(pos(i,1.0*K), d, r);
     if (t < r) { e[0] -= d[0]*(r-t); e[2] -= d[2]*(r-t); } }
   if (e[1] < FY - 3 or (i != 0 and (e[1] > FY + 1.3 or away[i] > 0.6))) { e[0] = safe[i][0]; e[1] = safe[i][1]; e[2] = safe[i][2]; vy[i] = 0; away[i] = 0; if (i == 0) vel = .{0,0}; }
   else if (vy[i] == 0 and away[i] == 0 and e[1] < FY + 0.8 and under(i, 0.5*K, 0.45*K) == 4) safe[i] = .{e[0],e[1],e[2]};
 }
-fn reach(i: usize) f32 { return if (i == 0) 0.2*K else 0.28*K; }
+fn reach(i: usize) f32 { _ = i; return 0.2*K; }
 fn move(i: usize, dx: f32, dz: f32, jump: bool, dt: f32) void {
   const e = E[i*8..][0..8];
   if (dx != 0 and free(i, .{m.sign(dx),0,0}, @abs(dx) + reach(i)) and (i == 0 or comp[cell(e[0]+dx, e[2])] != 0)) e[0] += dx;
@@ -202,9 +204,14 @@ export fn step(dt: f32, fwd: f32, side: f32, yaw: f32, pitch: f32, fire: u32, ju
     var near: usize = i; var nd: f32 = 1e9;
     for (0..8) |j| { if (j == i or E[j*8+4] <= 0) continue; const v = pos(j,0) - pos(i,0); const d = dot(v,v); if (d < nd) { nd = d; near = j; } }
     var see = false; var gap: f32 = 0;
+    alert[i] -= dt; if (e[4] < lasthp[i]) alert[i] = 2.5; lasthp[i] = e[4];
     if (near != i) {
-      const v = pos(near,1.1*K) - pos(i,1.1*K); gap = @sqrt(dot(v,v));
-      look[i] -= dt; if (look[i] <= 0) { look[i] = 0.1; saw[i] = gap > 0.1 and gap < 30 and ray(pos(i,1.1*K), v / @as(V, @splat(gap)), gap) >= gap; }
+      const v = pos(near,1.6*K) - pos(i,1.6*K); gap = @sqrt(dot(v,v));
+      // ouve tiro perto; fora isso só enxerga o que está no campo de visão
+      if (gap < 15 and (E[near*8+7] > 0.45 or (near == 0 and G[4] == 1))) alert[i] = 2;
+      const hl = @max(0.001, @sqrt(v[0]*v[0] + v[2]*v[2]));
+      const cone = (-@sin(e[3])*v[0] - @cos(e[3])*v[2]) / hl > 0.6;
+      look[i] -= dt; if (look[i] <= 0) { look[i] = 0.1; saw[i] = gap > 0.1 and gap < 30 and (cone or alert[i] > 0 or gap < 1.5) and ray(pos(i,1.6*K), v / @as(V, @splat(gap)), gap) >= gap; }
       see = saw[i] and gap < 30;
       if (see) e[3] = m.atan2(-v[0], -v[2]);
     }
@@ -217,7 +224,7 @@ export fn step(dt: f32, fwd: f32, side: f32, yaw: f32, pitch: f32, fire: u32, ju
       const dx = cx(at) - e[0]; const dz = cz(at) - e[2]; const l = @sqrt(dx*dx+dz*dz);
       if (l > 0.05) { if (!see) e[3] = m.atan2(-dx,-dz); const sp: f32 = if (gap > 12) 3.2 else 1.7; // mesmas do jogador: andar e correr
       move(i, dx/l*sp*dt, dz/l*sp*dt, false, dt); }
-    } else move(i,0,0,false,dt);
+    } else move(i,0,0, rnd() < 0.006, dt); // em combate, às vezes pula
     if (see and cool[i] <= 0) {
       cool[i] = 0.35 + rnd()*0.35; e[7] = 0.5; mun[i] -= 1; if (mun[i] == 0) { mun[i] = 15; cool[i] = 1.5; } // pente e recarga da pistola // e[7] > .45: está atirando
       if (rnd() < 0.4 - @min(gap, 30) * 0.01) { const at = @as(usize, @intFromFloat(H[0])); H[1+at*2] = @floatFromInt(i); H[2+at*2] = @floatFromInt(near); H[0] += 1; }
