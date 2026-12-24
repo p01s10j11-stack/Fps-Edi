@@ -118,7 +118,7 @@ function impactos(dt,pular){const E=ents;for(let i=0;i<8;i++){const b=i*8,hp=E[b
  puloAntes=pular}
 let terceira=false;try{terceira=localStorage.getItem('terceira')==='1'}catch{}
 let eu=null,reforco=null,camera3=null,euX=0,euZ=0,euW=0;
-const botao3=document.createElement('button');botao3.className='t';botao3.id='tv';botao3.hidden=true;botao3.textContent='3ª';botao3.setAttribute('aria-label','Trocar entre 1ª e 3ª pessoa');botao3.style.cssText='left:8px;top:60px;width:48px;height:48px;font-size:16px';document.body.append(botao3);
+const botao3=document.createElement('button');botao3.className='t';botao3.id='tv';botao3.hidden=true;botao3.textContent='3ª';botao3.setAttribute('aria-label','Trocar entre 1ª e 3ª pessoa');botao3.style.cssText='left:56px;top:8px;width:40px;height:40px';document.body.append(botao3);
 const alternar=()=>{terceira=!terceira;botao3.classList.toggle('on',terceira);try{localStorage.setItem('terceira',terceira?'1':'0')}catch{}};
 botao3.classList.toggle('on',terceira);botao3.onpointerdown=e=>{e.preventDefault();alternar()};
 addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&play)alternar()});
@@ -143,7 +143,7 @@ let camY=0,fov=80,roll=0,bob=0,kick=0,dip=0,turn=0,speed=0,px=0,py=0,pz=0,vyS=0;
 let sens=1,cm=1;for(const[i,set]of[['os',v=>sens=v],['oc',v=>cm=v],['ob',v=>R.toneMappingExposure=v],['ot',v=>document.documentElement.style.setProperty('--k',v)]]){try{const v=localStorage.getItem(i);if(v!==null)$(i).value=v}catch{}set(+$(i).value);$(i).oninput=()=>{set(+$(i).value);try{localStorage.setItem(i,$(i).value)}catch{}}}
 {const n=$('nick');n.value=nick;n.oninput=()=>{nick=n.value.trim();try{localStorage.setItem('nick',nick)}catch{}}}
 oncontextmenu=e=>e.preventDefault();
-const aplicar=()=>{PMAX=escala=cfg.res/100;R.setPixelRatio(escala);cam.far=cfg.dist;$('fps').style.visibility=cfg.cont?'':'hidden';cam.updateProjectionMatrix();scene.environment=cfg.ref?scene.background:null;ultra.value=cfg.luz;sol.intensity=cfg.luz?2.2:1.3;scene.environmentIntensity=cfg.luz?.5:.25;for(const t of texs){t.anisotropy=cfg.tex;t.needsUpdate=true}if(mapa3d)texturas(mapa3d,cfg.hd,cfg.tex)};
+const aplicar=()=>{PMAX=escala=cfg.res/100;R.setPixelRatio(escala);cam.far=cfg.dist;$('fps').style.visibility=cfg.cont?'':'hidden';cam.updateProjectionMatrix();scene.environment=cfg.ref?scene.background:null;ultra.value=cfg.luz;sol.intensity=cfg.luz?2.2:1.3;scene.environmentIntensity=cfg.luz?.5:.25;for(const t of texs)if(t.anisotropy!==cfg.tex){t.anisotropy=cfg.tex;t.needsUpdate=true}if(mapa3d)texturas(mapa3d,cfg.hd,cfg.tex)};
 // a suavização das bordas só muda recriando o desenhista: recarrega e volta ao mesmo lugar
 const aaInicial=cfg.aa;
 criarOpcoes(cfg,()=>{try{localStorage.setItem('gfx5',JSON.stringify(cfg))}catch{}aplicar();$('recarregar').hidden=cfg.aa===aaInicial});
@@ -335,7 +335,7 @@ let falhas=0;const laco=t=>{if(assando||!quadro(t,!play?30:cfg.fps))return;if(!p
   o.acc+=dt;const passo=movel?(d<5?1:2):(d<8?1:2);o.bit=(o.bit+1)%passo;if(!o.bit){o.anima(o.acc,p.wp%3,movendo,e[7]>.45?1:0,p.rl);o.acc=0}}
  if(eu){const morto=E[4]<=0,movendo=Math.hypot(E[0]-euX,E[2]-euZ)>.003;euX=E[0];euZ=E[2];if(movendo)euW+=dt*(speed>2.4?20:14);
   const chao=morto||caido[0]>0;
-  if(chao&&!morto_){tMorte=0;morto_=fisica?.morrer(eu.g,...dirT[0],!atras,forcaM[0],altT[0])}if(!chao&&morto_){fisica.remover(morto_);morto_=null}if(morto_&&!morto)morto_.idade=0;
+  if(chao&&!morto_){tMorte=0;const r=Math.random,a=Math.atan2(dirT[0][1],dirT[0][0])+(r()-.5)*3;morto_=fisica?.morrer(eu.g,Math.cos(a),Math.sin(a),!atras,1+r()*2.4,r());if(morto_)morto_.vista=[(r()<.5?-1:1)*(.4+r()),r()*.9-.3,1+r()*1.4,8+r()*8]}if(!chao&&morto_){fisica.remover(morto_);morto_=null}if(morto_&&!morto)morto_.idade=0;
   if(morto&&eraVivo[0]){eraVivo[0]=false;if(morto_){fisica.chutar(morto_,...dirT[0],forcaM[0],altT[0])}}if(!morto)eraVivo[0]=true;
   eu.g.visible=atras&&recuo>.35&&!chao;eu.s.visible=false;
   if(atras&&!morto)porSombra(eu.s,meu%3,E);
@@ -343,7 +343,7 @@ let falhas=0;const laco=t=>{if(assando||!quadro(t,!play?30:cfg.fps))return;if(!p
  {const vivos_=[];for(let i=0;i<8;i++){const l=i?linhas[i]:E;if(l[4]>0)vivos_.push(l)}
   fisica?.arrastar((keys.KeyE|arrasta)&&E[4]>0,E[0],E[1],E[2],yaw);fisica?.passo(dt,vivos_,aparece)}
  // morte em 1ª pessoa: a visão cai junto com a cabeça
- if((E[4]<=0||caido[0])&&morto_&&!atras){tMorte+=dt;const P=morto_.P,k=Math.min(1,tMorte*1.6);cam.position.lerp(bola.center.set(P[6],P[7]+.09,P[8]),k*k*(3-2*k));cam.rotation.set(pitch*(1-k)+.25*k,yaw,1.15*k*k);cam.updateMatrixWorld();visiveis(R,cam)}
+ if((E[4]<=0||caido[0])&&morto_&&!atras){tMorte+=dt;const P=morto_.P,[rl_,rp,vq,fq]=morto_.vista,k=Math.min(1,tMorte*vq),bal=Math.sin(tMorte*fq)*.18*Math.exp(-tMorte*3);cam.position.lerp(bola.center.set(P[6],P[7]+.09,P[8]),k*k*(3-2*k));cam.rotation.set(pitch*(1-k)+rp*k+bal,yaw+bal*rl_,rl_*k*k+bal);cam.updateMatrixWorld();visiveis(R,cam)}
  if(levanta>0&&E[4]>0&&!atras){levanta-=dt;const k=Math.max(0,levanta/.7);cam.position.y-=k*k*.6;cam.rotation.z+=k*k*.8;cam.rotation.x-=k*.3;cam.updateMatrixWorld();visiveis(R,cam)}
  if(X.quadro({dt,t,E,yaw,pitch,cam,ph,tm,ammo,hit,alt:altT[hit],dano:ARMAS[qual].dano,pente:ARMAS[qual].mag,rl:rl>0?1-rl/ARMAS[qual].rec:null,tiros,acertos,parede:camera3?.parede,linha:id=>id<0?null:linhas[slots.indexOf(id)],placar:()=>[0,1,2,3,4,5,6,7].map(i=>[String(i?jogador(slots[i])?.nome??NPCS[slots[i]]:nick||'Você'),E[i*8+5]])}))visiveis(R,cam);
  AR.quadro({dt,E,yaw,pitch,ph,qual,npcs:npcs&~chaoM,equipar,parede:camera3?.parede,linha:id=>linhas[slots.indexOf(id)]});if(hit&&altT[hit]>.68)AR.cabeca();
@@ -358,7 +358,7 @@ let falhas=0;const laco=t=>{if(assando||!quadro(t,!play?30:cfg.fps))return;if(!p
  if(t-uh>(movel?100:50)&&(uh=t))HUD.atualizar({t,hp:Math.max(0,E[4]),ammo,qual,rl:rl>0?1-rl/ARMAS[qual].rec:null,yaw,x:E[0],z:E[2],tempo:ph==2?Math.ceil(tm):null,
   eu:E[5],rival:rival===null?null:{nome:name(rival),k:E[rival*8+5]},pos:1+vivos.filter(i=>E[i*8+5]>E[5]).length,total:vivos.length+1,
   inimigos:vivos.filter(i=>E[i*8+4]>0&&E[i*8+7]>.1).map(i=>[E[i*8],E[i*8+2]])});
- if(touch){botoes(E[4]>0&&ph==2,ammo<ARMAS[qual].mag&&rl<=0);const off=!(E[4]>0&&fisica?.perto(E[0],E[2]));botaoE.classList.toggle('off',off);if(off)arrasta=0}
+ if(touch){botoes(E[4]>0&&!caido[0]&&ph==2,ammo<ARMAS[qual].mag&&rl<=0);const off=!(E[4]>0&&fisica?.perto(E[0],E[2]));botaoE.classList.toggle('off',off);if(off)arrasta=0}
  if(t-hud>120){hud=t;
  if(ph==3){const rank=[0,...vivos].map(i=>[name(i),E[i*8+5]]).sort((a,b)=>b[1]-a[1]);end+=.13;$('mid').textContent='';if(end>10)podio.mostra(rank)}
  else {end=0;podio.some();const txt=String(ph==1?Math.ceil(tm):E[4]<=0?'Você quebrou!':caido[0]?'Caído! Um jogador precisa ficar perto por 5 s':''),el=$('mid');if(el.textContent!==txt)el.textContent=txt}

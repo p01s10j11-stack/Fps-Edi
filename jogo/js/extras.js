@@ -60,7 +60,7 @@ export function criarExtras(S){
   const g=((-yaw*180/Math.PI)%360+360)%360,p=['N','NE','L','SE','S','SO','O','NO'],i=Math.round(g/45)%8;
   d.set(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));o.set(E[0],E[1]+.8,E[2]);
   if((seg=(seg||0)+dt)>.12){seg=0;const dist=parede?parede(o,d,60):60;txt('ei',morto?'':dist<60?dist.toFixed(1)+' m':'');
-   txt('ebu',`${p[(i+7)%8]}  ·  ${p[i]} ${g.toFixed(0)}°  ·  ${p[(i+1)%8]}`+(morto&&E[6]>0?`\nVolta em ${Math.ceil(E[6])}`:c.ammo===0?'\nRecarregando':c.ammo<=c.pente*.25?'\nPouca munição':''));$('ebu').style.whiteSpace='pre';
+   txt('ebu',(morto&&E[6]>0?`Volta em ${Math.ceil(E[6])}`:c.ammo===0?'Recarregando':c.ammo<=c.pente*.25?'Pouca munição':''));$('ebu').style.whiteSpace='pre';
    const t=$('et');t.style.display=placar||ph===3?'block':'none';if(t.style.display==='block'){const s=(performance.now()-inicio)/1000|0;
     t.textContent=c.placar().sort((a,b)=>b[1]-a[1]).map((r,n)=>`${n+1}º ${r[0].padEnd(14)} ${r[1]}`).join('\n')+`\n\nAbates ${abates} · Mortes ${mortes} · K/D ${(abates/Math.max(1,mortes)).toFixed(2)}\nPrecisão ${c.tiros?Math.round(c.acertos/c.tiros*100):0}% · Na cabeça ${cabecas}\nPatente: ${['Recruta','Soldado','Sargento','Capitão','General'][Math.min(4,rec.abates/25|0)]}\nRecordes: ${rec.serie} seguidos · ${rec.longe.toFixed(0)} m\nTempo ${s/60|0}:${String(s%60).padStart(2,'0')}`}}
   if(ph===2){const s=Math.ceil(tm);if(s!==tm_){if(s===60)aviso('Último minuto');if(s===30)aviso('30 segundos!','#f88');if(s<=10&&s>0){aviso(String(s),'#ffd54a');S.toca('coracao',.6)}tm_=s}}

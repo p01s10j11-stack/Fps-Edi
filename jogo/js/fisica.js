@@ -27,7 +27,7 @@ export function criarFisica(scene,parede){
   const c={g,P,A,chao,U:new Float32Array(N*2),liga,bacia,idade:0,quieto:0,q:0,cab,B0:base(P).invert(),Q0:bacia.getWorldQuaternion(Q()),off:W(bacia).sub(pts[0]),
    seg:[[espinha,cab,0,1],[pesc,cab,1,2],[bra[0],ante[0],3,5],[ante[0],mao[0],5,7],[bra[1],ante[1],4,6],[ante[1],mao[1],6,8],[coxa[0],can[0],9,11],[can[0],pe[0],11,13],[coxa[1],can[1],10,12],[can[1],pe[1],12,14]].filter(s=>s[0])};
   if(semCabeca)cab.scale.setScalar(.001);
-  corpos.push(c);chutar(c,dx,dz,forca,alt);if(corpos.length>8)remover(corpos[0]);return c}
+  corpos.push(c);chutar(c,dx,dz,forca,alt);if(corpos.length>8)remover(corpos.reduce((a,b)=>b.idade>a.idade?b:a));return c}
  function passoFixo(c,h){const{P,A,chao,liga}=c;c.q++;
   for(let i=0;i<N;i++){const k=i*3;
    for(let e=0;e<3;e++){const v=(P[k+e]-A[k+e])*.985;A[k+e]=P[k+e];P[k+e]+=v}P[k+1]-=9*h*h}

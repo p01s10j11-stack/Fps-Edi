@@ -148,3 +148,10 @@ body,button,select,input{font-family:Chakra,system-ui,sans-serif;font-synthesis:
 #upd{padding:10px 18px;border-radius:8px;background:#2c3b2d;color:var(--t)}
 #tiros{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);color:#fff;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000;pointer-events:none}
 #x::after{content:"";position:absolute;width:3px;height:3px;left:-1.5px;top:-1.5px;border-radius:50%;background:#7dff9a;box-shadow:0 0 2px #000}#x.alvo::after{background:#ff4a3d}
+
+/* toque: um arco em volta do botão de atirar */
+.t{font-family:Teko,system-ui,sans-serif;font-size:16px}
+@media(pointer:coarse){#tf2{display:none!important}
+ #tf{right:24px;bottom:56px}#tj{right:148px;bottom:70px}#ta{right:116px;bottom:148px}#tr{right:38px;bottom:180px}#tw{right:41px;bottom:252px}}
+@media(pointer:coarse) and (orientation:portrait){
+ #tf{bottom:150px}#tj{bottom:164px}#ta{bottom:242px}#tr{bottom:274px}#tw{bottom:346px}}
