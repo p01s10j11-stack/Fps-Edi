@@ -11,8 +11,8 @@ export function sala(ant){
   F.push(...ant.feed);seq=F.at(-1)?.n??0}
  const zera=e=>{e.hp=100;e.dead=0};
  const dono=g=>{for(const p of P.values())if(p.g===g)return p};
- function acerto(k,v,dano,w,now){const q=E[v];if(!q||v===k||q.hp<=0||E[k].hp<=0||!q.pos)return;
-  q.hit=now;q.hp-=Math.max(0,Math.min(100,+dano||0));
+ function acerto(k,v,dano,w,now){const q=E[v];if(!q||v===k||q.hp<=0||E[k].hp<=25||!q.pos)return;
+  q.hit=now;q.por=k;q.hp-=Math.max(0,Math.min(100,+dano||0));
   if(q.hp<=0){q.hp=0;q.dead=now+3;q.deaths++;E[k].kills++;F.push({n:++seq,k,v,w});if(F.length>5)F.shift()}}
  function sync(d,key){const now=agora();
   for(const[k,p]of P)if(k!==key&&now-p.seen>5)P.delete(k);
@@ -35,7 +35,13 @@ export function sala(ant){
   if(key==='host'){
    for(const[g,x,y,z,yaw,fire]of d.npc||[])if(E[g]&&!dono(g)){poe(E[g],x,y,z,yaw,fire);E[g].wp=g%3;E[g].rl=0}
    if(valendo)for(const[k,v,dn]of d.tirosNpc||[])if(E[k]&&!dono(k))acerto(k,v,dn||17,k%3,now);
-   for(const e of E){if(e.hp>0&&e.hp<100&&now-e.hit>5)e.hp=Math.min(100,e.hp+8*Math.min(.5,now-(e.rt||now)));e.rt=now;
+   for(const e of E){const dt=Math.min(.5,now-(e.rt||now));e.rt=now;
+    if(e.hp>0&&e.hp<=25){e.chao||=now;
+     const perto=e.pos&&E.some(o=>o!==e&&o.hp>25&&o.pos&&Math.hypot(o.pos[0]-e.pos[0],o.pos[2]-e.pos[2])<1.3&&Math.abs(o.pos[1]-e.pos[1])<.7);
+     e.ajuda=perto?(e.ajuda||0)+dt:0;
+     if(e.ajuda>=5){e.hp=50;e.hit=now}
+     else if(now-e.chao>20){e.hp=0;e.dead=now+3;e.deaths++;if(e.por!=null&&E[e.por]!==e&&E[e.por])E[e.por].kills++}}
+    else{e.chao=e.ajuda=0;if(e.hp>0&&e.hp<100&&now-e.hit>5)e.hp=Math.min(100,e.hp+8*dt)}
     if(e.dead&&now>=e.dead)zera(e)}
    if(t>=DUR+3+FIM){t0=now;id++;F.length=0;for(const e of E){e.kills=0;zera(e)}}}
   const s=now-t0,[phase,timer]=s<3?[1,3-s]:s<DUR+3?[2,DUR+3-s]:[3,DUR+3+FIM-s];

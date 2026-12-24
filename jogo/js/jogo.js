@@ -91,7 +91,7 @@ const hpAnt=new Array(8).fill(0),morreuEm=[],eraVivo=new Array(8).fill(false);
 // renasce no ponto mais longe de todos e de onde morreu
 function renascer(){const E=ents;for(let i=0;i<8;i++){if(i&&!(npcs>>i&1))continue;const b=i*8,hp=E[b+4];
   if(hp<=0&&hpAnt[i]>0)morreuEm[i]=[E[b],E[b+2]];
-  if(hp>0&&hpAnt[i]<=0&&morreuEm[i]&&NASC.length){let melhor=null,nota=-1;for(const s of NASC){let m=Math.hypot(s[0]-morreuEm[i][0],s[2]-morreuEm[i][1]);for(let j=0;j<8;j++)if(j!==i&&E[j*8+4]>0)m=Math.min(m,Math.hypot(s[0]-E[j*8],s[2]-E[j*8+2]));m+=Math.random()*2;if(m>nota){nota=m;melhor=s}}
+  if(hp>0&&hpAnt[i]<=0&&morreuEm[i]&&NASC.length){let melhor=null,nota=-1e9;for(const s of NASC){let m=Math.hypot(s[0]-morreuEm[i][0],s[2]-morreuEm[i][1]);for(let j=0;j<8;j++)if(j!==i&&E[j*8+4]>0)m=Math.min(m,Math.hypot(s[0]-E[j*8],s[2]-E[j*8+2]));m+=Math.random()*2;if(i&&camera3){orig.set(E[0],E[1]+.45,E[2]);dirC.set(s[0]-E[0],s[1]-E[1],s[2]-E[2]);const l=dirC.length();if(camera3.parede(orig,dirC.normalize(),l)>=l)m-=100}if(m>nota){nota=m;melhor=s}}
    E.set(melhor,b);E[b+3]=Math.atan2(melhor[0],melhor[2]);if(!i)yaw=E[3];morreuEm[i]=null}
   hpAnt[i]=hp}}
 // corpos vivos não se atravessam
@@ -105,15 +105,16 @@ function impactos(dt,pular){const E=ents;for(let i=0;i<8;i++){const b=i*8,hp=E[b
    const w=de===0?qual:de>0?(jogador(slots[de])?.wp??0)%3:0,perna=de===0?altT[i]<.34:Math.random()<.18;if(de!==0)altT[i]=.25+Math.random()*.45;forcaM[i]=FORCA[w];
    if(de>=0){const x=E[b]-E[de*8],z=E[b+2]-E[de*8+2],l=Math.hypot(x,z)||1;dirT[i]=[x/l,z/l];const c=i?deitado[i]:morto_;if(c)fisica.chutar(c,x/l,z/l,FORCA[w],altT[i])}
    if(meu_&&de>=0){const x=E[b]-E[de*8],z=E[b+2]-E[de*8+2],l=Math.hypot(x,z)||1;EMP[i][0]+=x/l*FORCA[w];EMP[i][1]+=z/l*FORCA[w];
-    if(!caido[i]&&((altT[i]>.68)||(perna&&Math.random()<.75)||(w===1&&m<4)||w===2||Math.random()<.06)){caido[i]=.001;preso[i]=[E[b],E[b+2]]}}}
+    }}
   else if(dano>0){let w=qual;forcaM[i]=shotFlag?FORCA[w]:1.5}
+  if(hp>0&&hp<=25){if(!caido[i]){caido[i]=.001;preso[i]=[E[b],E[b+2]]}}else{if(!i&&caido[i]&&hp>0)levanta=.7;caido[i]=0}
   if(!meu_)continue;if(hp<=0){caido[i]=0;EMP[i]=[0,0];continue}
   const v=EMP[i],l=Math.hypot(v[0],v[1]);
   if(l>.05){orig.set(E[b],E[b+1]+.3,E[b+2]);dirC.set(v[0]/l,0,v[1]/l);const d_=l*dt;if(!camera3||camera3.parede(orig,dirC,d_+.2)>=d_+.2){E[b]+=v[0]*dt;E[b+2]+=v[1]*dt;preso[i][0]+=v[0]*dt;preso[i][1]+=v[1]*dt}const k=Math.exp(-dt*5);v[0]*=k;v[1]*=k}
   if(caido[i]){caido[i]+=dt;
    // levanta onde o corpo parou (sem atravessar parede)
    const c=i?deitado[i]:morto_;if(c){const x=c.P[0]-preso[i][0],z=c.P[2]-preso[i][1],r=Math.hypot(x,z);if(r>.01){orig.set(preso[i][0],E[b+1]+.3,preso[i][1]);dirC.set(x/r,0,z/r);if(!camera3||camera3.parede(orig,dirC,r+.15)>=r+.15)preso[i]=[c.P[0],c.P[2]]}}
-   E[b]=preso[i][0];E[b+2]=preso[i][1];E[b+7]=0;if(i?caido[i]>2.2:pular&&!puloAntes&&caido[i]>.6){caido[i]=0;if(!i)levanta=.7}}}
+   E[b]=preso[i][0];E[b+2]=preso[i][1];E[b+7]=0;}}
  puloAntes=pular}
 let terceira=false;try{terceira=localStorage.getItem('terceira')==='1'}catch{}
 let eu=null,reforco=null,camera3=null,euX=0,euZ=0,euW=0;
@@ -324,14 +325,14 @@ let falhas=0;const laco=t=>{if(assando||!quadro(t,!play?30:cfg.fps))return;if(!p
   if(caido[i]){deitado[i]??=fisica?.morrer(o.g,...dirT[i],false,forcaM[i],altT[i]);if(deitado[i]){deitado[i].idade=0;continue}}else if(deitado[i]){fisica.remover(deitado[i]);deitado[i]=null;o.sobe=.6}}
   const movendo=Math.hypot(e[0]-o.x,e[2]-o.z)>.003;if(movendo)o.w+=dt*14;o.x=e[0];o.z=e[2];
   bola.center.set(e[0],e[1]+.5,e[2]);if(Math.hypot(e[0]-E[0],e[2]-E[2])>=cfg.dist||!campo.intersectsSphere(bola))continue;
-  const cx=caixaP;cx[0]=e[0]-.4;cx[1]=e[1];cx[2]=e[2]-.4;cx[3]=e[0]+.4;cx[4]=e[1]+1.05;cx[5]=e[2]+.4;if(!aparece(cx))continue;
+  const cx=caixaP;cx[0]=e[0]-.7;cx[1]=e[1];cx[2]=e[2]-.7;cx[3]=e[0]+.7;cx[4]=e[1]+1.3;cx[5]=e[2]+.7;if(!aparece(cx))continue;
   porSombra(o.s,o.c,e);
   
-  const d=Math.hypot(e[0]-E[0],e[2]-E[2]);if(d>(movel?10-ajuste.nivel:16)&&!dead){impostores.mostrar(o.far,o.c,e,cam.position);continue}
+  const d=Math.hypot(e[0]-E[0],e[2]-E[2]);if((o.longe=d>(movel?10:16)+(o.longe?-1:1))&&!dead){impostores.mostrar(o.far,o.c,e,cam.position);continue}
   if(!dead)rotulos.mostra(i,name(i),e,cam,camera3?.parede);
   o.g.visible=true;
   o.g.position.set(e[0],e[1]+(dead?.1:0),e[2]);o.sobe=Math.max(0,(o.sobe||0)-dt);o.g.rotation.set(o.sobe*o.sobe*3.5,e[3],0,'YXZ');X.anima(i,o,e,dt,dirT[i],t);o.andar(dead?null:e);
-  o.acc+=dt;const passo=movel?(d<5?2:3+ajuste.nivel):(d<8?1:2);o.bit=(o.bit+1)%passo;if(!o.bit){o.anima(o.acc,p.wp%3,movendo,e[7]>.45?1:0,p.rl);o.acc=0}}
+  o.acc+=dt;const passo=movel?(d<5?1:2):(d<8?1:2);o.bit=(o.bit+1)%passo;if(!o.bit){o.anima(o.acc,p.wp%3,movendo,e[7]>.45?1:0,p.rl);o.acc=0}}
  if(eu){const morto=E[4]<=0,movendo=Math.hypot(E[0]-euX,E[2]-euZ)>.003;euX=E[0];euZ=E[2];if(movendo)euW+=dt*(speed>2.4?20:14);
   const chao=morto||caido[0]>0;
   if(chao&&!morto_){tMorte=0;morto_=fisica?.morrer(eu.g,...dirT[0],!atras,forcaM[0],altT[0])}if(!chao&&morto_){fisica.remover(morto_);morto_=null}if(morto_&&!morto)morto_.idade=0;
@@ -360,7 +361,7 @@ let falhas=0;const laco=t=>{if(assando||!quadro(t,!play?30:cfg.fps))return;if(!p
  if(touch){botoes(E[4]>0&&ph==2,ammo<ARMAS[qual].mag&&rl<=0);const off=!(E[4]>0&&fisica?.perto(E[0],E[2]));botaoE.classList.toggle('off',off);if(off)arrasta=0}
  if(t-hud>120){hud=t;
  if(ph==3){const rank=[0,...vivos].map(i=>[name(i),E[i*8+5]]).sort((a,b)=>b[1]-a[1]);end+=.13;$('mid').textContent='';if(end>10)podio.mostra(rank)}
- else {end=0;podio.some();const txt=String(ph==1?Math.ceil(tm):E[4]<=0?'Você quebrou!':caido[0]?'Caído! Aperte PULAR':''),el=$('mid');if(el.textContent!==txt)el.textContent=txt}
+ else {end=0;podio.some();const txt=String(ph==1?Math.ceil(tm):E[4]<=0?'Você quebrou!':caido[0]?'Caído! Um jogador precisa ficar perto por 5 s':''),el=$('mid');if(el.textContent!==txt)el.textContent=txt}
  }
  vm.visible=E[4]>0&&!caido[0]&&lente<.98&&!atras&&!X.voando;
  corpos.forEach((c,i)=>{c.g.visible=i===meu%3&&E[4]>0&&pitch<-.45&&!atras;if(!c.g.visible)return;c.g.position.set(E[0]+Math.sin(yaw)*.12,camY,E[2]+Math.cos(yaw)*.12);c.g.rotation.y=yaw;c.andar(bob*1.6,Math.min(1,speed/2))});
