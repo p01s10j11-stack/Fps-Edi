@@ -9,7 +9,7 @@ export function criarBanco(c){
  function quadro(t){const m=atual;if(!m)return false;
   const agora=performance.now(),dt=m.ant?agora-m.ant:0;m.ant=agora;const s=(agora-m.ini)/1000,a=s*.7;
   c.cam.position.set(Math.cos(a)*(14+8*Math.sin(s)),2.5+1.8*Math.sin(s*.8),Math.sin(a)*(14+8*Math.sin(s)));c.cam.lookAt(0,1,0);
-  c.avatares().forEach((o,i)=>{o.g.visible=!m.vazio&&i<7;if(!o.g.visible)return;const q=i*.9+s*.5;o.g.position.set(Math.cos(q)*5,.1,Math.sin(q)*5);o.g.rotation.y=-q;o.andar([Math.cos(q)*5,.1,Math.sin(q)*5,-q]);o.anima(Math.min(.05,dt/1000),i%3,true,i%2,0)});
+  c.avatares().forEach((o,i)=>{o.g.visible=!m.vazio&&i<4;if(!o.g.visible)return;const q=i*.9+s*.5;o.g.position.set(Math.cos(q)*5,.1,Math.sin(q)*5);o.g.rotation.y=-q;o.andar([Math.cos(q)*5,.1,Math.sin(q)*5,-q]);o.anima(Math.min(.05,dt/1000),i%3,true,i%2,0)});
   c.visiveis();const i=performance.now();c.desenha();const cpu=performance.now()-i;
   if(s>1.5){if(dt){m.q.push(dt);m.cpu.push(cpu)}const r=c.R.info.render;m.ch=r.drawCalls??r.calls;m.tri=r.triangles}
   return true}

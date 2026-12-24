@@ -1,8 +1,8 @@
 // Sala única, online P2P (WebRTC via PeerJS). O primeiro a entrar é o host: decide vida, abates, tempo e NPCs.
 // Se o host sai, outro jogador assume a partida de onde estava. Sem nenhum jogador real, a partida acaba.
-const SALA='arenadosovos-edi-v4-unica',MAX=8,DUR=300,FIM=15;
+const SALA='arenadosovos-edi-v5-unica',MAX=8,NA_PARTIDA=5,DUR=300,FIM=15;
 export const NPCS=['Falcão','Lobo','Víbora','Corvo','Urso','Tigre','Águia','Onça'];
-// 8 lugares fixos: quem não tem jogador real é NPC
+// 8 lugares fixos; NPCs só completam a partida até NA_PARTIDA, o resto das vagas fica vazio
 export function sala(ant){
  const P=new Map(),agora=()=>performance.now()/1000;
  const E=Array.from({length:MAX},()=>({hp:100,kills:0,deaths:0,dead:0,hit:0,pos:null,yaw:0,fire:0,wp:0,rl:0}));
@@ -44,9 +44,11 @@ export function sala(ant){
     else{e.chao=e.ajuda=0;if(e.hp>0&&e.hp<100&&now-e.hit>5)e.hp=Math.min(100,e.hp+8*dt)}
     if(e.dead&&now>=e.dead)zera(e)}
    if(t>=DUR+3+FIM){t0=now;id++;F.length=0;for(const e of E){e.kills=0;zera(e)}}}
+  let falta=NA_PARTIDA-P.size;const bot=E.map((e,g)=>!dono(g)&&falta-->0);
+  E.forEach((e,g)=>{if(!bot[g]&&!dono(g)){Object.assign(e,{pos:null,fire:0,kills:0,deaths:0});zera(e)}});
   const s=now-t0,[phase,timer]=s<3?[1,3-s]:s<DUR+3?[2,DUR+3-s]:[3,DUR+3+FIM-s];
   return{feed:F,you:p.g,match:id,t:s,phase,timer,
-   players:E.map((e,g)=>{const q=dono(g),[x,y,z]=e.pos??[0,0,0];return{g,npc:!q,vivo:!!e.pos,nome:q?q.nome||'Jogador '+(g+1):NPCS[g],x,y,z,yaw:e.yaw,fire:e.fire,wp:e.wp,rl:e.rl,hp:e.hp,kills:e.kills,deaths:e.deaths}})}}
+   players:E.map((e,g)=>{const q=dono(g),[x,y,z]=e.pos??[0,0,0];return{g,npc:bot[g],fora:!q&&!bot[g],vivo:!!e.pos,nome:q?q.nome||'Jogador '+(g+1):NPCS[g],x,y,z,yaw:e.yaw,fire:e.fire,wp:e.wp,rl:e.rl,hp:e.hp,kills:e.kills,deaths:e.deaths}})}}
  return{sync,sair:k=>P.delete(k)}}
 
 // relógio em worker: não desacelera quando a aba fica em segundo plano

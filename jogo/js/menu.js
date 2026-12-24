@@ -58,4 +58,4 @@ export function montarMenu(c){
  nav.onclick=e=>{const b=e.target.closest('button');if(b)abrir(b.dataset.a===aberta?null:b.dataset.a)};
  setInterval(()=>{if(m.hidden||document.hidden)return;if(!aberta)mapa.pintar();else if(aberta==='placar')placar()},200);
  // título de pausa quando a partida já começou
- new MutationObserver(()=>{const pausa=$('b').textContent==='Continuar';sair.hidden=!pausa;topo.querySelector('p').textContent=pausa?'Partida pausada':'Até 8 jogadores, o resto são NPCs';if(pausa)abrir(null)}).observe($('b'),{childList:true})}
+ new MutationObserver(()=>{const pausa=$('b').textContent==='Continuar';sair.hidden=!pausa;topo.querySelector('p').textContent=pausa?'Partida pausada':'Até 8 jogadores; NPCs completam até 5';if(pausa)abrir(null)}).observe($('b'),{childList:true})}

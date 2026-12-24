@@ -218,11 +218,11 @@ const snapshot=d=>{{const a=performance.now();if(redeStat.ant){const x=a-redeSta
  montar();const eu_=d.players[meu],e=ents;
  if(novo||troquei||!play){match=d.match;mortes=eu_.deaths;d.players.forEach((p,g)=>mortesDe[g]=p.deaths);begin(meu)}
  else{if(eu_.deaths>mortes){e[4]=0;e[6]=3.1}else if(e[4]>0&&eu_.hp>0){if(eu_.hp<e[4]){e[7]=.5;kick+=.02}e[4]=eu_.hp}mortes=eu_.deaths}
- $('estado').textContent=`${d.players.filter(p=>!p.npc).length} jogador(es) reais na partida`};
+ $('estado').textContent=`${d.players.filter(p=>!p.npc&&!p.fora).length} jogador(es) reais na partida`};
 // posições e vida dos outros, vindas da sala
 const sincroniza=dt=>{const E=ents;for(let i=1;i<8;i++){const p=jogador(slots[i]),e=linhas[i];if(!p)continue;
   if(npcs>>i&1){if(p.deaths>mortesDe[p.g]){e[4]=0;e[6]=3.1}else if(e[4]>0&&p.hp>0)e[4]=p.hp}
-  else{if(!p.vivo){e[4]=0;mortesDe[p.g]=p.deaths;continue}const k=e[4]>0&&Math.hypot(p.x-e[0],p.z-e[2])<3?Math.min(1,dt*15):1;e[0]+=(p.x-e[0])*k;e[1]+=(p.y-e[1])*k;e[2]+=(p.z-e[2])*k;e[3]=p.yaw;e[4]=p.hp;e[7]=p.fire?.5:Math.max(0,e[7]-dt)}
+  else{if(!p.vivo){e[4]=0;e[7]=0;mortesDe[p.g]=p.deaths;continue}const k=e[4]>0&&Math.hypot(p.x-e[0],p.z-e[2])<3?Math.min(1,dt*15):1;e[0]+=(p.x-e[0])*k;e[1]+=(p.y-e[1])*k;e[2]+=(p.z-e[2])*k;e[3]=p.yaw;e[4]=p.hp;e[7]=p.fire?.5:Math.max(0,e[7]-dt)}
   mortesDe[p.g]=p.deaths;e[5]=p.kills}
  E[5]=jogador(meu)?.kills??0};
 const tirosDosNpcs=()=>{const H=F(W.npcHits(),17);for(let q=0;q<H[0];q++)if(!caido[H[1+q*2]]&&(reforco?.viu(H[1+q*2])??true))tirosNpc.push([slots[H[1+q*2]],slots[H[2+q*2]]])};
@@ -326,7 +326,8 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(assando||!q
  for(const o of avatares)o.g.visible=false;
  for(const o of avatares)o.far.visible=o.s.visible=false;
  const name=i=>i==0?(nick||'Você'):jogador(slots[i])?.nome??NPCS[slots[i]];
- for(let i=1;i<8;i++){const p=jogador(slots[i]),o=avatares[slots[i]];if(!p||!o||(!p.vivo&&!p.npc))continue;
+ for(let i=1;i<8;i++){const p=jogador(slots[i]),o=avatares[slots[i]];if(p?.fora&&deitado[i]){fisica.remover(deitado[i]);deitado[i]=null;eraVivo[i]=false}
+  if(!p||!o||(!p.vivo&&!p.npc))continue;
   const e=linhas[i],dead=e[4]<=0;
   {const dx=e[0]-E[0],dz=e[2]-E[2],l=Math.hypot(dx,dz)||1;
   if(dead){if(eraVivo[i]){eraVivo[i]=false;if(deitado[i])fisica.chutar(deitado[i],...dirT[i],forcaM[i],altT[i]);else fisica?.morrer(o.g,...dirT[i],false,forcaM[i],altT[i]);deitado[i]=null}continue}eraVivo[i]=true;
@@ -336,7 +337,7 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(assando||!q
   const cx=caixaP;cx[0]=e[0]-.7;cx[1]=e[1];cx[2]=e[2]-.7;cx[3]=e[0]+.7;cx[4]=e[1]+1.3;cx[5]=e[2]+.7;if(!aparece(cx))continue;
   porSombra(o.s,o.c,e);
   
-  const d=Math.hypot(e[0]-E[0],e[2]-E[2]);if((o.longe=d>(movel?10:16)+(o.longe?-1:1))&&!dead){impostores.mostrar(o.far,o.c,e,cam.position);continue}
+  const d=Math.hypot(e[0]-E[0],e[2]-E[2]);if((o.longe=d>(movel?8:16)+(o.longe?-1:1))&&!dead){impostores.mostrar(o.far,o.c,e,cam.position);continue}
   if(!dead)rotulos.mostra(i,name(i),e,cam,camera3?.parede);
   o.g.visible=true;
   o.g.position.set(e[0],e[1]+(dead?.1:0),e[2]);o.sobe=Math.max(0,(o.sobe||0)-dt);o.g.rotation.set(o.sobe*o.sobe*3.5,e[3],0,'YXZ');X.anima(i,o,e,dt,dirT[i],t);o.andar(dead?null:e);
@@ -353,7 +354,7 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(assando||!q
  // morte em 1ª pessoa: a visão cai junto com a cabeça
  if((E[4]<=0||caido[0])&&morto_&&!atras){tMorte+=dt;const P=morto_.P,[rl_,rp,vq,fq]=morto_.vista,k=Math.min(1,tMorte*vq),bal=Math.sin(tMorte*fq)*.18*Math.exp(-tMorte*3);cam.position.lerp(bola.center.set(P[6],P[7]+.09,P[8]),k*k*(3-2*k));cam.rotation.set(pitch*(1-k)+rp*k+bal,yaw+bal*rl_,rl_*k*k+bal);cam.updateMatrixWorld();visiveis(R,cam)}
  if(levanta>0&&E[4]>0&&!atras){levanta-=dt;const k=Math.max(0,levanta/.7);cam.position.y-=k*k*.6;cam.rotation.z+=k*k*.25;cam.rotation.x-=k*.3;cam.updateMatrixWorld();visiveis(R,cam)}
- if(X.quadro({dt,t,E,yaw,pitch,cam,ph,tm,ammo,hit,alt:altT[hit],dano,pente:ARMAS[qual].mag,rl:rl>0?1-rl/ARMAS[qual].rec:null,tiros,acertos,parede:camera3?.parede,linha:id=>id<0?null:linhas[slots.indexOf(id)],placar:()=>[0,1,2,3,4,5,6,7].map(i=>[String(i?jogador(slots[i])?.nome??NPCS[slots[i]]:nick||'Você'),E[i*8+5]])}))visiveis(R,cam);
+ if(X.quadro({dt,t,E,yaw,pitch,cam,ph,tm,ammo,hit,alt:altT[hit],dano,pente:ARMAS[qual].mag,rl:rl>0?1-rl/ARMAS[qual].rec:null,tiros,acertos,parede:camera3?.parede,linha:id=>id<0?null:linhas[slots.indexOf(id)],placar:()=>[0,1,2,3,4,5,6,7].filter(i=>!i||!jogador(slots[i])?.fora).map(i=>[String(i?jogador(slots[i])?.nome??NPCS[slots[i]]:nick||'Você'),E[i*8+5]])}))visiveis(R,cam);
  AR.quadro({dt,E,yaw,pitch,ph,qual,npcs:npcs&~chaoM,equipar,parede:camera3?.parede,linha:id=>linhas[slots.indexOf(id)]});if(hit&&altT[hit]>.68)AR.cabeca();
  capsulas?.passo(dt,w=>S.toca(w===1?'cartucho':S.sorteia('capsula',2),.35,w===2?.8:.92+Math.random()*.16),aparece);if(shot&&!atras&&lente<.5)capsulas?.solta(cam,E[1]+.008,qual);
  if(A){const{acts,mixer}=A,some=()=>acts.fogo.isRunning()||acts.recarga.isRunning();
@@ -361,7 +362,7 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(assando||!q
   // o que cai no chão depois do tiro
   if(qual===2)S.toca('ferrolho',.6,1,.35)}if(rl>0&&!wasReload){acts.fogo.stop();acts.recarga.reset().setDuration(ARMAS[qual].rec).play();S.toca('pente',.5,1,ARMAS[qual].rec*.3);const n=['rec_pistola','rec_saiga','rec_sniper'][qual];S.toca(n,.8,Math.max(.75,Math.min(1.25,S.duracao(n)/ARMAS[qual].rec)))}wasReload=rl>0;
  const anda=speed>.75&&ar<.5&&!tiroT;if(some()){acts.parado.stop();acts.andar.stop()}else{const q=anda?acts.andar:acts.parado,o=anda?acts.parado:acts.andar;if(!q.isRunning()){o.fadeOut(.15);q.reset().fadeIn(.15).play()}}mixer.update(dt)}
- const vivos=[1,2,3,4,5,6,7];
+ const vivos=[1,2,3,4,5,6,7].filter(i=>!jogador(slots[i])?.fora);
  const rival=vivos.reduce((r,i)=>r===null||E[i*8+5]>E[r*8+5]?i:r,null);
  if(t-uh>(movel?100:50)&&(uh=t))HUD.atualizar({t,hp:Math.max(0,E[4]),ammo,qual,rl:rl>0?1-rl/ARMAS[qual].rec:null,yaw,x:E[0],z:E[2],tempo:ph==2?Math.ceil(tm):null,
   eu:E[5],rival:rival===null?null:{nome:name(rival),k:E[rival*8+5]},pos:1+vivos.filter(i=>E[i*8+5]>E[5]).length,total:vivos.length+1,
@@ -381,7 +382,7 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(assando||!q
 banco=criarBanco({R,scene,cam,cfg,aplicar,API,versao:'3.0.0',rede:()=>redeStat,avatares:()=>avatares,visiveis:()=>visiveis(R,cam),
  desenha:()=>{cine.giro.value.set(0,0);cine.zoom.value=cine.dano.value=0;cine.render(cfg.ef,cfg.filtro)},
  entrar:()=>{$('menu').hidden=true;cam.fov=70;cam.updateProjectionMatrix();janela.x=janela.y=1;vm.visible=false},sair:()=>{for(const o of avatares)o.g.visible=false;$('menu').hidden=false}});
-const pontos=()=>!play?[]:Array.from({length:8},(_,i)=>{const b=i*8,p=i?jogador(slots[i]):null;return{x:ents[b],z:ents[b+2],k:ents[b+5],vivo:ents[b+4]>0,nome:i?p?.nome??NPCS[slots[i]]:nick||'Você',cor:!i?'#4fa3ff':p&&!p.npc?'#7dff9a':'#ff4438'}});
+const pontos=()=>!play?[]:Array.from({length:8},(_,i)=>{const b=i*8,p=i?jogador(slots[i]):null;return{x:ents[b],z:ents[b+2],k:ents[b+5],vivo:ents[b+4]>0,nome:i?p?.nome??NPCS[slots[i]]:nick||'Você',cor:!i?'#4fa3ff':p&&!p.npc?'#7dff9a':'#ff4438'}}).filter((_,i)=>!i||!jogador(slots[i])?.fora);
 montarMenu({API,apiEsc,pontos,banco,jogando:()=>play,pronto:()=>loaded,
  trocarApi:v=>{try{localStorage.setItem('api',v);sessionStorage.removeItem('semgpu')}catch{}guardar();location.reload()},
  perfil:i=>{document.querySelector(`#or [data-k="pre"][data-v="${i}"]`)?.click()}});
