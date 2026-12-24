@@ -27,14 +27,14 @@ export function sala(ant){
   poe(eu,d.x,d.y,d.z,d.yaw,d.fire);eu.wp=d.wp|0;eu.rl=d.rl?1:0;
   if(valendo&&d.queda>0&&eu.hp>0){eu.hit=now;eu.hp-=Math.min(100,+d.queda||0);if(eu.hp<=0){eu.hp=0;eu.dead=now+3;eu.deaths++;F.push({n:++seq,k:p.g,v:p.g,w:eu.wp});if(F.length>5)F.shift()}}
   p.tok=Math.min(3,p.tok+(now-p.tt)*9.5);p.tt=now;
-  if(valendo)for(const[v,dano]of(d.hits||[]).slice(0,5)){const q=E[v];if(p.tok<1||!q?.pos||!eu.pos)continue;p.tok--;
+  if(valendo)for(const[v,dano,area]of(d.hits||[]).slice(0,5)){const q=E[v];if(p.tok<1||!q?.pos||!eu.pos)continue;p.tok--;
    const dx=q.pos[0]-eu.pos[0],dz=q.pos[2]-eu.pos[2],r=Math.hypot(dx,dz),a=Math.atan2(-dx,-dz)-eu.yaw;
-   if(r>100||(r>2&&Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))>.9))continue;
+   if(r>100||(!area&&r>2&&Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))>.9))continue;
    acerto(p.g,v,dano,eu.wp,now)}
   // só o host move os NPCs
   if(key==='host'){
    for(const[g,x,y,z,yaw,fire]of d.npc||[])if(E[g]&&!dono(g)){poe(E[g],x,y,z,yaw,fire);E[g].wp=g%3;E[g].rl=0}
-   if(valendo)for(const[k,v]of d.tirosNpc||[])if(E[k]&&!dono(k))acerto(k,v,17,k%3,now);
+   if(valendo)for(const[k,v,dn]of d.tirosNpc||[])if(E[k]&&!dono(k))acerto(k,v,dn||17,k%3,now);
    for(const e of E){if(e.hp>0&&e.hp<100&&now-e.hit>5)e.hp=Math.min(100,e.hp+8*Math.min(.5,now-(e.rt||now)));e.rt=now;
     if(e.dead&&now>=e.dead)zera(e)}
    if(t>=DUR+3+FIM){t0=now;id++;F.length=0;for(const e of E){e.kills=0;zera(e)}}}

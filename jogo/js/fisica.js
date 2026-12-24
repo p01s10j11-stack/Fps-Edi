@@ -60,4 +60,6 @@ export function criarFisica(scene,parede){
  function separar(a_,b_){const P=a_.P,S=b_.P;if(Math.hypot(P[0]-S[0],P[2]-S[2])>1)return;for(let i=0;i<N*3;i+=3)for(let j=0;j<N*3;j+=3){const x=P[i]-S[j],y=P[i+1]-S[j+1],z=P[i+2]-S[j+2],l=x*x+y*y+z*z;if(l<.0081&&l>1e-8){const r=Math.sqrt(l),f=(.09-r)/r*.25;P[i]+=x*f;P[i+1]+=y*f;P[i+2]+=z*f;S[j]-=x*f;S[j+1]-=y*f;S[j+2]-=z*f;a_.quieto=b_.quieto=0}}}
  function maisPerto(x,z){let r=null,m=.7;for(const c of corpos)for(let i=0;i<N;i++){const l=Math.hypot(c.P[i*3]-x,c.P[i*3+2]-z);if(l<m){m=l;r={c,i}}}return r}
  function arrastar(on,x,y,z,yaw){if(!on){pego=null;return}pego??=maisPerto(x,z);if(!pego)return;pego.x=x-Math.sin(yaw)*.35;pego.y=y+.3;pego.z=z-Math.cos(yaw)*.35;pego.c.quieto=0;pego.c.idade=Math.min(pego.c.idade,15)}
- return{morrer,chutar,remover,passo,arrastar,perto:(x,z)=>!!pego||!!maisPerto(x,z),limpar(){[...corpos].forEach(remover)}}}
+ // explosão: joga para longe os corpos próximos
+ function explodir(x,y,z,r){for(const c of corpos){for(let i=0;i<N;i++){const k=i*3,dx=c.P[k]-x,dy=c.P[k+1]-y,dz=c.P[k+2]-z,l=Math.hypot(dx,dy,dz)||.01;if(l>r)continue;const q=1-l/r,f=q*.08/l;c.A[k]-=dx*f;c.A[k+1]-=dy*f+q*.03;c.A[k+2]-=dz*f}c.quieto=0}}
+ return{explodir,morrer,chutar,remover,passo,arrastar,perto:(x,z)=>!!pego||!!maisPerto(x,z),limpar(){[...corpos].forEach(remover)}}}
