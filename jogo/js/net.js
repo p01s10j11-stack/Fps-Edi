@@ -25,6 +25,7 @@ export function sala(ant){
   const eu=E[p.g],t=now-t0,valendo=t>3&&t<DUR+3;
   const poe=(e,x,y,z,yaw,fire)=>{if([x,y,z,yaw].every(Number.isFinite)){e.pos=[x,y,z];e.yaw=yaw;e.fire=fire?1:0}};
   poe(eu,d.x,d.y,d.z,d.yaw,d.fire);eu.wp=d.wp|0;eu.rl=d.rl?1:0;
+  if(valendo&&d.queda>0&&eu.hp>0){eu.hit=now;eu.hp-=Math.min(100,+d.queda||0);if(eu.hp<=0){eu.hp=0;eu.dead=now+3;eu.deaths++;F.push({n:++seq,k:p.g,v:p.g,w:eu.wp});if(F.length>5)F.shift()}}
   p.tok=Math.min(3,p.tok+(now-p.tt)*9.5);p.tt=now;
   if(valendo)for(const[v,dano]of(d.hits||[]).slice(0,5)){const q=E[v];if(p.tok<1||!q?.pos||!eu.pos)continue;p.tok--;
    const dx=q.pos[0]-eu.pos[0],dz=q.pos[2]-eu.pos[2],r=Math.hypot(dx,dz),a=Math.atan2(-dx,-dz)-eu.yaw;

@@ -33,8 +33,7 @@ function foto(modelo){const tris=[],tex=new Map();modelo.updateMatrixWorld(true)
  return c}
 export function kill(a,b,arma,eu,morri){const f=$('hf'),d=document.createElement('div');
  const s=(t,c)=>{const e=document.createElement(c==='arma'?'em':'span');e.textContent=t;if(c&&c!=='arma')e.className=c;return e};
- d.append(s(a,eu?'az':'vm'),s(arma,'arma'),s(b,morri?'az':eu?'vm':''));f.append(d);while(f.children.length>4)f.firstChild.remove();
- setTimeout(()=>d.style.opacity=0,5000);setTimeout(()=>d.remove(),5600)}
+ d.append(s(a,eu?'az':'vm'),s(arma,'arma'),s(b,morri?'az':eu?'vm':''));f.append(d);while(f.children.length>5)f.firstChild.remove();}
 let vidaAntes=100,some=0;
 // reinicia a animação do lado que pontuou
 function pulsar(e){const l=e.closest('.lado');l.classList.remove('bum');void l.offsetWidth;l.classList.add('bum')}

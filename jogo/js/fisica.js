@@ -1,0 +1,56 @@
+// corpos com física (ragdoll): partículas em vetores compactos, só calcula quem está se mexendo
+import * as THREE from 'three';
+import {clone} from 'three/addons/utils/SkeletonUtils.js';
+const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion(),BAIXO=new THREE.Vector3(0,-1,0),R=.04,N=15;
+const LIGA=[0,1,1,2,1,3,1,4,3,4,0,9,0,10,9,10,3,9,4,10,3,10,4,9,0,3,0,4,3,5,5,7,4,6,6,8,9,11,11,13,10,12,12,14,2,3,2,4];
+const MIN=[7,1,.7,8,1,.7,13,9,.75,14,10,.75,2,0,.9,11,12,.7];
+const acha=(o,re)=>{let r;o.traverse(x=>{if(!r&&x.isBone&&re.test(x.name))r=x});return r};
+export function criarFisica(scene,parede){
+ const corpos=[],o=V(),d=V(),a=V(),b=V(),q=Q(),qp=Q();let resto=0,pego=null;
+ const W=x=>x.getWorldPosition(V());
+ const base=(P)=>{const x=V().set(P[30]-P[27],P[31]-P[28],P[32]-P[29]).normalize(),y=V().set(P[3]-P[0],P[4]-P[1],P[5]-P[2]).normalize();x.addScaledVector(y,-x.dot(y)).normalize();return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,V().crossVectors(x,y)))};
+ function remover(c){scene.remove(c.g);const i=corpos.indexOf(c);if(i>=0)corpos.splice(i,1);if(pego?.c===c)pego=null}
+ function morrer(fonte,dx,dz,semCabeca){
+  const g=clone(fonte);g.visible=true;g.traverse(m=>{if(/^arma\d/.test(m.name))m.visible=false;if(m.isMesh)m.frustumCulled=false});scene.add(g);g.updateMatrixWorld(true);
+  const bra=[/L_UpperArm|arm_upper_L_\d/i,/R_UpperArm|arm_upper_R_\d/i].map(r=>acha(g,r)),ante=[/L_Forearm|arm_lower_L_\d/i,/R_Forearm|arm_lower_R_\d/i].map(r=>acha(g,r)),mao=[/L_Hand|^hand_L/i,/R_Hand|^hand_R/i].map(r=>acha(g,r)),
+   coxa=[/L_Thigh|leg_upper_L/i,/R_Thigh|leg_upper_R/i].map(r=>acha(g,r)),can=[/L_Calf|leg_lower_L/i,/R_Calf|leg_lower_R/i].map(r=>acha(g,r)),pe=can.map(c=>c&&(c.children.find(x=>/foot|ankle/i.test(x.name))||c.children.find(x=>x.isBone))),cab=acha(g,/head/i);
+  if([...bra,...ante,...mao,...coxa,...can,...pe,cab].some(x=>!x)){scene.remove(g);return null}
+  const bacia=coxa[0].parent,espinha=bacia.children.find(x=>/spine/i.test(x.name)),pesc=cab.parent;
+  const pts=[null,null,W(cab),...bra.map(W),...ante.map(W),...mao.map(W),...coxa.map(W),...can.map(W),...pe.map(W)];
+  pts[0]=pts[9].clone().lerp(pts[10],.5);pts[1]=pts[3].clone().lerp(pts[4],.5);
+  const P=new Float32Array(N*3),A=new Float32Array(N*3),chao=new Float32Array(N).fill(-1e3);
+  pts.forEach((p,i)=>{p.toArray(P,i*3);const f=(i===1||i===2?1.5:.6)*.035;A[i*3]=p.x-dx*f;A[i*3+1]=p.y-.008;A[i*3+2]=p.z-dz*f});
+  const liga=[];for(let i=0;i<LIGA.length;i+=2)liga.push(LIGA[i],LIGA[i+1],pts[LIGA[i]].distanceTo(pts[LIGA[i+1]]),0);
+  for(let i=0;i<MIN.length;i+=3)liga.push(MIN[i],MIN[i+1],pts[MIN[i]].distanceTo(pts[MIN[i+1]])*MIN[i+2],1);
+  const c={g,P,A,chao,liga,bacia,idade:0,quieto:0,q:0,cab,B0:base(P).invert(),Q0:bacia.getWorldQuaternion(Q()),off:W(bacia).sub(pts[0]),
+   seg:[[espinha,cab,0,1],[pesc,cab,1,2],[bra[0],ante[0],3,5],[ante[0],mao[0],5,7],[bra[1],ante[1],4,6],[ante[1],mao[1],6,8],[coxa[0],can[0],9,11],[can[0],pe[0],11,13],[coxa[1],can[1],10,12],[can[1],pe[1],12,14]].filter(s=>s[0])};
+  if(semCabeca)cab.scale.setScalar(.001);
+  corpos.push(c);if(corpos.length>6)remover(corpos[0]);return c}
+ function passoFixo(c,h){const{P,A,chao,liga}=c;c.q++;
+  for(let i=0;i<N;i++){const k=i*3;
+   for(let e=0;e<3;e++){const v=(P[k+e]-A[k+e])*.985;A[k+e]=P[k+e];P[k+e]+=v}P[k+1]-=9*h*h}
+  if(pego?.c===c){const k=pego.i*3;P[k]+=(pego.x-P[k])*.35;P[k+1]+=(pego.y-P[k+1])*.35;P[k+2]+=(pego.z-P[k+2])*.35}
+  for(let it=0;it<4;it++)for(let j=0;j<liga.length;j+=4){const x=liga[j]*3,y=liga[j+1]*3,dx=P[y]-P[x],dy=P[y+1]-P[x+1],dz=P[y+2]-P[x+2],l=Math.hypot(dx,dy,dz)||1e-6;
+   if(liga[j+3]&&l>=liga[j+2])continue;const f=(l-liga[j+2])/l*.5;P[x]+=dx*f;P[x+1]+=dy*f;P[x+2]+=dz*f;P[y]-=dx*f;P[y+1]-=dy*f;P[y+2]-=dz*f}
+  let mov=0;
+  for(let i=0;i<N;i++){const k=i*3,mx=P[k]-A[k],mz=P[k+2]-A[k+2],m=Math.hypot(mx,mz);
+   if(m>.008&&parede){o.set(A[k],A[k+1]+.02,A[k+2]);d.set(mx/m,0,mz/m);if(parede(o,d,m+R)<m+R){P[k]=A[k];P[k+2]=A[k+2]}}
+   // chão: recalcula em rodízio (economiza CPU)
+   if(parede&&(chao[i]<-900||(c.q+i)%4===0)){o.set(P[k],P[k+1]+.25,P[k+2]);const t=parede(o,BAIXO,1.5);chao[i]=t<1.5?o.y-t:-1e3}
+   const min=chao[i]+R;if(P[k+1]<min){P[k+1]=min;A[k]+=(P[k]-A[k])*.3;A[k+2]+=(P[k+2]-A[k+2])*.3}
+   mov+=Math.abs(P[k]-A[k])+Math.abs(P[k+1]-A[k+1])+Math.abs(P[k+2]-A[k+2])}
+  c.quieto=mov<.012&&pego?.c!==c?c.quieto+h:0}
+ function mirar(o1,f,dir){o1.updateWorldMatrix(true,false);f.updateWorldMatrix(true,false);f.getWorldPosition(b).sub(o1.getWorldPosition(a)).normalize();q.setFromUnitVectors(b,dir.normalize()).multiply(o1.getWorldQuaternion(qp));o1.quaternion.copy(o1.parent.getWorldQuaternion(qp).invert().multiply(q))}
+ function vestir(c){const{P,bacia}=c,giro=base(P).multiply(c.B0);c.g.updateMatrixWorld(true);
+  bacia.position.copy(bacia.parent.worldToLocal(c.off.clone().applyQuaternion(giro).add(a.fromArray(P,0))));
+  bacia.quaternion.copy(bacia.parent.getWorldQuaternion(qp).invert().multiply(giro.multiply(c.Q0)));
+  for(const[x,f,i,j]of c.seg)mirar(x,f,d.fromArray(P,j*3).sub(o.fromArray(P,i*3)))}
+ // quem encosta empurra
+ function empurrar(c,p){const{P}=c;for(let i=0;i<N;i++){const k=i*3,dx=P[k]-p[0],dz=P[k+2]-p[2],r=Math.hypot(dx,dz);if(r<.17&&r>1e-4&&P[k+1]>p[1]-.1&&P[k+1]<p[1]+.5){const f=(.17-r)/r*.5;P[k]+=dx*f;P[k+2]+=dz*f;c.quieto=0}}}
+ function passo(dt,vivos){resto=Math.min(.05,resto+dt);const h=1/60;let n=0;while(resto>=h){resto-=h;n++}
+  for(let i=corpos.length-1;i>=0;i--){const c=corpos[i];if((c.idade+=dt)>25){remover(c);continue}
+   for(const p of vivos)empurrar(c,p);
+   if(c.quieto>1||!n)continue;for(let k=0;k<n;k++)passoFixo(c,h);vestir(c)}}
+ function maisPerto(x,z){let r=null,m=.7;for(const c of corpos)for(let i=0;i<N;i++){const l=Math.hypot(c.P[i*3]-x,c.P[i*3+2]-z);if(l<m){m=l;r={c,i}}}return r}
+ function arrastar(on,x,y,z,yaw){if(!on){pego=null;return}pego??=maisPerto(x,z);if(!pego)return;pego.x=x-Math.sin(yaw)*.35;pego.y=y+.3;pego.z=z-Math.cos(yaw)*.35;pego.c.quieto=0;pego.c.idade=Math.min(pego.c.idade,15)}
+ return{morrer,passo,arrastar,perto:(x,z)=>!!pego||!!maisPerto(x,z),limpar(){[...corpos].forEach(remover)}}}
