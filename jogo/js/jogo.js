@@ -12,9 +12,9 @@ import {criarSons}from './sons.js';
 import {criarBots}from './bots.js';
 import './atualiza.js';
 import {quadro,periodo} from './ritmo.js';
-import {texturas} from './texturas.js';
+
 import {baixa,etapa,aviso,pronto,falha} from './carrega.js';
-import {criarLuz} from './luz.js';
+import {criarMundo} from './mundo.js';
 import {vitoria} from './vitoria.js';
 import * as HUD from './hud.js';
 import {criarClarao,clarao,ultra,corComClarao} from './clarao.js';
@@ -61,27 +61,17 @@ const simW=P.f('Motor: simulação',(...a)=>W.sim(...a)),stepW=P.f('Motor: passo
 const F=(p,l)=>new Float32Array(W.memory.buffer,p,l);
 // a memória do motor é fixa: as visões são criadas uma vez só
 const ents=F(W.ents(),64),game=F(W.game(),8),linhas=Array.from({length:8},(_,i)=>ents.subarray(i*8,i*8+8));
-let mapa3d,luz=null,assando=false;
-// ?assar=2048 força o cálculo da luz (usado para gerar luz/mapa.bake)
-const forcar=+new URLSearchParams(location.search).get('assar');
+let mapa3d,mundo=null;
 try{MeshoptDecoder.useWorkers(Math.max(1,Math.min(4,(navigator.hardwareConcurrency||4)-1)))}catch{}
 const texs=[],gl=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);const andamento=etapa;gl.loadAsync=async url=>gl.parseAsync(await baixa(url),'modelos/');let ready=false,queued=false,mixer,acts={},box;
 const loading=(async()=>{
- const map=andamento((await gl.loadAsync(`modelos/mapa.glb`)).scene);const S=.45;map.scale.setScalar(S);map.position.y=.25*S;map.traverse(o=>{const m=o.material;if(!m)return;m.side=THREE.DoubleSide;m.metalness=0;if(m.map){m.map.anisotropy=cfg.tex;texs.push(m.map)}});scene.add(map);map.updateMatrixWorld(true);const troca=new Map();map.traverse(o=>{const m=o.material;if(!m||m.isMeshBasicMaterial)return;let n=troca.get(m);
+ const map=andamento((await gl.loadAsync(`modelos/mapa.glb`)).scene);const S=.5;map.scale.setScalar(S);map.position.set(-8.4*S,-.8*S,4.3*S);map.traverse(o=>{const m=o.material;if(!m)return;m.side=THREE.DoubleSide;m.metalness=0;if(m.map){m.map.anisotropy=cfg.tex;texs.push(m.map)}});scene.add(map);map.updateMatrixWorld(true);const troca=new Map();map.traverse(o=>{const m=o.material;if(!m||m.isMeshBasicMaterial)return;let n=troca.get(m);
   if(!n){n=new THREE.MeshLambertMaterial({name:m.name,map:m.map,color:m.color,side:m.side,alphaTest:m.alphaTest,transparent:m.transparent,opacity:m.opacity,vertexColors:m.vertexColors,normalMap:movel?null:m.normalMap,emissive:m.emissive,emissiveMap:m.emissiveMap,aoMap:m.aoMap});if(m.map)n.colorNode=corComClarao;troca.set(m,n)}o.material=n});map.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false});
  const T=F(W.tris(),2600000),v=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],e=new THREE.Triangle();let n=0;
  map.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,I=o.geometry.index,N=I?I.count:p.count;for(let i=0;i<N&&n<2599990;i+=3){v.forEach((q,j)=>q.fromBufferAttribute(p,I?I.getX(i+j):i+j).applyMatrix4(o.matrixWorld));if(e.set(...v).getArea()<.0004)continue;for(const q of v){T[n++]=q.x;T[n++]=q.y;T[n++]=q.z}}});
- W.load(n);camera3=criarTerceira(T,n);camera3.parede=P.f('Raios nas paredes',camera3.parede);reforco=criarBots(camera3.parede);HUD.mapa(T,n);fisica=criarFisica(scene,camera3.parede);fisica.passo=P.f('Física dos corpos',fisica.passo);mapa3d=map;[luz]=await Promise.all([criarLuz(map),texturas(map,cfg.hd,cfg.tex)]);
- await iluminar();otimizar(map);box=true;
+ W.load(n);camera3=criarTerceira(T,n);camera3.parede=P.f('Raios nas paredes',camera3.parede);reforco=criarBots(camera3.parede);HUD.mapa(T,n);fisica=criarFisica(scene,camera3.parede);fisica.passo=P.f('Física dos corpos',fisica.passo);mapa3d=map;criarMundo(gl,scene,camera3.parede,i=>equipar(i)).then(m=>mundo=m,e=>console.error(e));
+ otimizar(map);box=true;
 })();
-// 1º o bake que vem pronto; 2º o que já foi calculado aqui; 3º calcula (retoma de onde parou)
-async function iluminar(){
- const tentar=async f=>{try{const b=await f();if(!b)return false;await luz.aplicar(b);return true}catch(e){console.warn(e);return false}};
- if(!forcar){if(await tentar(async()=>{const q=await fetch('luz/mapa.bake');return q.ok?new Uint8Array(await q.arrayBuffer()):null}))return;if(await tentar(luz.ler))return}
- assando=true;navigator.wakeLock?.request('screen').catch(()=>{});
- try{const b=await luz.assar(forcar||1024,32,aviso);await luz.aplicar(b);if(forcar)window.bakeFeito=b}
- catch(e){console.error(e)}// sem bake o mapa fica com a luz simples
- assando=false}
 const vm=new THREE.Group();cam.add(vm);scene.add(cam);let armas=[],qual=0,A=null,flashO=0;
 const sol=new THREE.DirectionalLight(0xffe2b8,1.3);sol.position.set(3,5,2);scene.add(sol);scene.environment=scene.background;scene.environmentIntensity=.25;
 criarClarao(cam);
@@ -151,7 +141,7 @@ let camY=0,fov=80,roll=0,bob=0,kick=0,dip=0,turn=0,speed=0,px=0,py=0,pz=0,vyS=0;
 let sens=1,cm=1,incl=1;for(const[i,set]of[['os',v=>sens=v],['oc',v=>cm=v],['oi',v=>incl=v],['ob',v=>R.toneMappingExposure=v],['ot',v=>document.documentElement.style.setProperty('--k',v)]]){try{const v=localStorage.getItem(i);if(v!==null)$(i).value=v}catch{}set(+$(i).value);$(i).oninput=()=>{set(+$(i).value);try{localStorage.setItem(i,$(i).value)}catch{}}}
 {const n=$('nick');n.value=nick;n.oninput=()=>{nick=n.value.trim();try{localStorage.setItem('nick',nick)}catch{}}}
 oncontextmenu=e=>e.preventDefault();
-const aplicar=()=>{PMAX=escala=cfg.res/100;R.setPixelRatio(escala);cam.far=cfg.dist;$('fps').style.visibility=cfg.cont?'':'hidden';cam.updateProjectionMatrix();scene.environment=cfg.ref?scene.background:null;ultra.value=cfg.luz;sol.intensity=cfg.luz?2.2:1.3;scene.environmentIntensity=cfg.luz?.5:.25;for(const t of texs)if(t.anisotropy!==cfg.tex){t.anisotropy=cfg.tex;t.needsUpdate=true}if(mapa3d)texturas(mapa3d,cfg.hd,cfg.tex)};
+const aplicar=()=>{PMAX=escala=cfg.res/100;R.setPixelRatio(escala);cam.far=cfg.dist;$('fps').style.visibility=cfg.cont?'':'hidden';cam.updateProjectionMatrix();scene.environment=cfg.ref?scene.background:null;ultra.value=cfg.luz;sol.intensity=cfg.luz?2.2:1.3;scene.environmentIntensity=cfg.luz?.5:.25;for(const t of texs)if(t.anisotropy!==cfg.tex){t.anisotropy=cfg.tex;t.needsUpdate=true}};
 // a suavização das bordas só muda recriando o desenhista: recarrega e volta ao mesmo lugar
 const aaInicial=cfg.aa;
 criarOpcoes(cfg,()=>{try{localStorage.setItem('gfx5',JSON.stringify(cfg))}catch{}aplicar();$('recarregar').hidden=cfg.aa===aaInicial});
@@ -254,7 +244,7 @@ function facada(){const E=ents,de=new THREE.Vector3(E[0],E[1]+.6,E[2]);for(let j
   hits.push([slots[j],100,1]);dirT[j]=[x/d,z/d];altT[j]=.6;forcaM[j]=2.4;return slots[j]}return null}
 const AR=criarArsenal(scene,S,explodir,facada);
 let tiroT=0,levanta=0,abertura=4,lenteAntes=-1,uh=0,lentos=0,bons=0;
-let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(assando||!quadro(t,!play?30:cfg.fps))return;if(!play){zm.hidden=true;trilha.passo(0,0);rotulos.esconde();podio.some()}ritmo(t);if(play&&$('menu').hidden)P.ini();const start=performance.now(),dt=Math.max(.001,Math.min(.05,(t-t0)/1000));t0=t;
+let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(!quadro(t,!play?30:cfg.fps))return;if(!play){zm.hidden=true;trilha.passo(0,0);rotulos.esconde();podio.some()}ritmo(t);if(play&&$('menu').hidden)P.ini();const start=performance.now(),dt=Math.max(.001,Math.min(.05,(t-t0)/1000));t0=t;
  if(!play){janela.x=janela.y=1;flashO=0;clarao(cam,0,0,false);vm.visible=false;mira=aim=lente=0;$('luneta').style.visibility='hidden';for(const o of[...avatares,...corpos,...(eu?[eu]:[])]){o.g.visible=false;if(o.s)o.s.visible=false}if(box&&$('carga')){const a=t*.00006;cam.position.set(Math.cos(a)*30,11+Math.sin(a*2)*4,Math.sin(a)*30);cam.lookAt(0,2,0);visiveis(R,cam);cine.giro.value.set(0,0);cine.zoom.value=cine.dano.value=0;desenha()}return}
  const E=ents,G=game;if($('hud').hidden){$('hud').hidden=$('top').hidden=$('mid').hidden=false}
  sincroniza(dt);
@@ -350,7 +340,7 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(assando||!q
   if(atras&&!morto)porSombra(eu.s,meu%3,E);
   eu.g.position.set(E[0],E[1]+(morto?.1:0),E[2]);eu.g.rotation.set(morto?1.55:0,yaw,0,'YXZ');eu.andar(morto?null:[E[0],E[1],E[2],yaw]);eu.anima(dt,qual,movendo,shot||tiroT>.3?1:0,rl>0?1:0)}
  {const vivos_=[];for(let i=0;i<8;i++){const l=i?linhas[i]:E;if(l[4]>0)vivos_.push(l)}
-  fisica?.arrastar((keys.KeyE|arrasta)&&E[4]>0,E[0],E[1],E[2],yaw);fisica?.passo(dt,vivos_,aparece)}
+  fisica?.arrastar((keys.KeyE|arrasta)&&E[4]>0,E[0],E[1],E[2],yaw);fisica?.passo(dt,vivos_,aparece);mundo?.(dt,E)}
  // morte em 1ª pessoa: a visão cai junto com a cabeça
  if((E[4]<=0||caido[0])&&morto_&&!atras){tMorte+=dt;const P=morto_.P,[rl_,rp,vq,fq]=morto_.vista,k=Math.min(1,tMorte*vq),bal=Math.sin(tMorte*fq)*.18*Math.exp(-tMorte*3);cam.position.lerp(bola.center.set(P[6],P[7]+.09,P[8]),k*k*(3-2*k));cam.rotation.set(pitch*(1-k)+rp*k+bal,yaw+bal*rl_,rl_*k*k+bal);cam.updateMatrixWorld();visiveis(R,cam)}
  if(levanta>0&&E[4]>0&&!atras){levanta-=dt;const k=Math.max(0,levanta/.7);cam.position.y-=k*k*.6;cam.rotation.z+=k*k*.25;cam.rotation.x-=k*.3;cam.updateMatrixWorld();visiveis(R,cam)}
@@ -379,7 +369,7 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(assando||!q
  if(cena){vm.visible=false;rotulos.esconde();podio.some();for(const c of corpos)c.g.visible=false}
  for(const id of['hud','top','mid','x'])$(id).style.visibility=cena?'hidden':'';
  if(cena){janela.x=janela.y=1;visiveis(R,cam)}desenha();measure(start)};
-banco=criarBanco({R,scene,cam,cfg,aplicar,API,versao:'3.0.0',rede:()=>redeStat,avatares:()=>avatares,visiveis:()=>visiveis(R,cam),
+banco=criarBanco({R,scene,cam,cfg,aplicar,API,versao:'3.1.0',rede:()=>redeStat,avatares:()=>avatares,visiveis:()=>visiveis(R,cam),
  desenha:()=>{cine.giro.value.set(0,0);cine.zoom.value=cine.dano.value=0;cine.render(cfg.ef,cfg.filtro)},
  entrar:()=>{$('menu').hidden=true;cam.fov=70;cam.updateProjectionMatrix();janela.x=janela.y=1;vm.visible=false},sair:()=>{for(const o of avatares)o.g.visible=false;$('menu').hidden=false}});
 const pontos=()=>!play?[]:Array.from({length:8},(_,i)=>{const b=i*8,p=i?jogador(slots[i]):null;return{x:ents[b],z:ents[b+2],k:ents[b+5],vivo:ents[b+4]>0,nome:i?p?.nome??NPCS[slots[i]]:nick||'Você',cor:!i?'#4fa3ff':p&&!p.npc?'#7dff9a':'#ff4438'}}).filter((_,i)=>!i||!jogador(slots[i])?.fora);

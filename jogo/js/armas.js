@@ -27,8 +27,8 @@ function mirar(o,f,dir){o.updateWorldMatrix(true,true);const a=o.getWorldPositio
  o.quaternion.copy(p.invert().multiply(r.multiply(w)))}
 const OSSOS={braco:[/L_UpperArm|arm_upper_L_\d/i,/R_UpperArm|arm_upper_R_\d/i],ante:[/L_Forearm|arm_lower_L_\d/i,/R_Forearm|arm_lower_R_\d/i],mao:[/L_Hand|^hand_L/i,/R_Hand|^hand_R/i],coxa:[/L_Thigh|leg_upper_L/i,/R_Thigh|leg_upper_R/i],canela:[/L_Calf|leg_lower_L/i,/R_Calf|leg_lower_R/i]};
 const acha=(c,re)=>{let r;c.traverse(o=>{if(!r&&o.isBone&&re.test(o.name))r=o});return r};
-export const MODELOS=['cod_black_ops_2_fbi_gmod','call_of_duty_ghosts_keegan_gmod','ctm_fbi_variantd_v2_-_csgo_karakteri'];
-export async function base(gl,n){const s=(await gl.loadAsync(`modelos/${n}.glb`)).scene;s.updateMatrixWorld(true);
+export const MODELOS=['poe','finn','rey'];
+export async function base(gl,n){const s=(await gl.loadAsync(`modelos/${n}.glb`)).scene;s.rotation.y=Math.PI;s.updateMatrixWorld(true);
  const b=new THREE.Box3().setFromObject(s,true),cab=acha(s,/head/i),k=cab?1.57/(cab.getWorldPosition(v()).y-b.min.y):1.75/(b.max.y-b.min.y),c=b.getCenter(v());
  s.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material.metalness=0;o.material.roughness=.9}});
  const g=new THREE.Group();g.add(s);g.scale.setScalar(k);g.position.set(-c.x*k,-b.min.y*k,-c.z*k);const h=new THREE.Group();h.add(g);return h}
@@ -41,7 +41,7 @@ export async function leve(molde){try{
   const uv=g.attributes.uv,un=new Map();for(let k=0;k<I.length;k++){const i=I[k],c=[P[i*3],P[i*3+1],P[i*3+2],uv?.getX(i),uv?.getY(i)].map(x=>x?.toFixed(3)).join();let j=un.get(c);if(j===undefined)un.set(c,j=i);I[k]=j}
   const[r]=S.simplify(I,P,3,Math.floor(I.length*.3/3)*3,.04),n=new THREE.BufferGeometry();for(const k in g.attributes)n.setAttribute(k,g.attributes[k]);n.setIndex(new THREE.BufferAttribute(r,1));o.geometry=n});
  return m}catch(e){console.warn('NPC leve indisponível',e);return molde}}
-export const NOMES=['Black Ops','Keegan','CS FBI'];
+export const NOMES=['Poe','Finn','Rey'];
 // onde a mão direita segura cada arma, no espaço do personagem (1,75 m, olhando para -Z)
 const PEGADA=[[.06,1.37,-.4],[.13,1.23,-.24],[.13,1.25,-.22]];
 // mede a posição das mãos em cada animação da arma em primeira pessoa
