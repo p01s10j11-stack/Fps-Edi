@@ -34,15 +34,16 @@ const $=id=>document.getElementById(id);
 const movel=matchMedia('(pointer:coarse)').matches;
 let cfg={filtro:0,cont:1,...PRE[movel?0:1]};try{Object.assign(cfg,JSON.parse(localStorage.getItem('gfx5')))}catch{}
 if(seguro)Object.assign(cfg,{hd:0,ref:0,aa:0,ef:0,filtro:1,res:65,luz:0,tex:1});
-const R=new THREE.WebGPURenderer({antialias:!!cfg.aa,powerPreference:'high-performance',forceWebGL:seguro||location.search.includes('webgl')});await R.init();R.toneMapping=THREE.NeutralToneMapping;
+const R=new THREE.WebGPURenderer({antialias:!!cfg.aa,powerPreference:'high-performance',forceWebGL:seguro||location.search.includes('webgl')||(movel&&!location.search.includes('webgpu'))});await R.init();R.toneMapping=THREE.NeutralToneMapping;
 let PMAX=cfg.res/100,escala=PMAX;R.setPixelRatio(escala);R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.02,200);cam.rotation.order='YXZ';
 onresize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};
-const cine=criarCinema(R,scene,cam),desenha=()=>{try{cine.render(cfg.ef,cfg.filtro)}catch(e){console.warn(e);cfg.ef=0;cfg.filtro=1;R.setRenderTarget(null);R.render(scene,cam)}};let capsulas=null,mola=0,molaV=0,trauma=0,hpAntes=100,yawA=0,pitchA=0;
+const cine=criarCinema(R,scene,cam),desenha=()=>{if(movel)return R.render(scene,cam);try{cine.render(cfg.ef,cfg.filtro)}catch(e){console.warn(e);cfg.ef=0;cfg.filtro=1;R.setRenderTarget(null);R.render(scene,cam)}};let capsulas=null,mola=0,molaV=0,trauma=0,hpAntes=100,yawA=0,pitchA=0;
+const motor=WebAssembly.instantiateStreaming(fetch('motor/engine.wasm?v=5'));
 const ceu=await new THREE.TextureLoader().loadAsync('luz/ceu.webp');ceu.mapping=THREE.EquirectangularReflectionMapping;ceu.colorSpace=THREE.SRGBColorSpace;scene.background=ceu;
 const light=()=>new THREE.HemisphereLight(0xdfeaff,0x6a5a48,1.5);scene.add(light());
 
-const {instance:{exports:W}}=await WebAssembly.instantiateStreaming(fetch('motor/engine.wasm?v=5'));
+const {instance:{exports:W}}=await motor;
 const F=(p,l)=>new Float32Array(W.memory.buffer,p,l);
 // a memória do motor é fixa: as visões são criadas uma vez só
 const ents=F(W.ents(),64),game=F(W.game(),8),linhas=Array.from({length:8},(_,i)=>ents.subarray(i*8,i*8+8));
@@ -56,7 +57,7 @@ const loading=(async()=>{
   if(!n){n=new THREE.MeshLambertMaterial({name:m.name,map:m.map,color:m.color,side:m.side,alphaTest:m.alphaTest,transparent:m.transparent,opacity:m.opacity,vertexColors:m.vertexColors,normalMap:movel?null:m.normalMap,emissive:m.emissive,emissiveMap:m.emissiveMap,aoMap:m.aoMap});if(m.map)n.colorNode=corComClarao;troca.set(m,n)}o.material=n});map.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false});
  const T=F(W.tris(),2600000),v=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],e=new THREE.Triangle();let n=0;
  map.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,I=o.geometry.index,N=I?I.count:p.count;for(let i=0;i<N&&n<2599990;i+=3){v.forEach((q,j)=>q.fromBufferAttribute(p,I?I.getX(i+j):i+j).applyMatrix4(o.matrixWorld));if(e.set(...v).getArea()<.01)continue;for(const q of v){T[n++]=q.x;T[n++]=q.y;T[n++]=q.z}}});
- W.load(n);camera3=criarTerceira(T,n);reforco=criarBots(camera3.parede);HUD.mapa(T,n);fisica=criarFisica(scene,camera3.parede);luz=await criarLuz(map);mapa3d=map;await texturas(map,cfg.hd,cfg.tex);
+ W.load(n);camera3=criarTerceira(T,n);reforco=criarBots(camera3.parede);HUD.mapa(T,n);fisica=criarFisica(scene,camera3.parede);mapa3d=map;[luz]=await Promise.all([criarLuz(map),texturas(map,cfg.hd,cfg.tex)]);
  await iluminar();otimizar(map);box=true;
 })();
 // 1º o bake que vem pronto; 2º o que já foi calculado aqui; 3º calcula (retoma de onde parou)
@@ -132,8 +133,13 @@ const travar=()=>{try{R.domElement.requestPointerLock()?.catch?.(()=>{})}catch{}
 const pausar=()=>{if(!play)return;for(const k in keys)keys[k]=0;fire=aiming=jump=reload=0;$('ta').classList.remove('on');joy=[0,0];$('menu').hidden=false;$('b').hidden=false;$('b').textContent='Continuar'};
 const voltar=()=>{$('menu').hidden=true;$('b').hidden=true};
 document.onpointerlockchange=()=>{if(touch)return;document.pointerLockElement?play&&voltar():pausar()};$('mn').onclick=pausar;
-const look=(dx,dy,s)=>{s*=sens*(1-.5*aim)*(1-.6*lente);yaw-=dx*s;pitch=Math.max(-1.55,Math.min(1.55,pitch-dy*s));turn+=dx*s;if(dx||dy)pulou=true};
-onblur=()=>{for(const k in keys)keys[k]=0;fire=aiming=jump=reload=0;$('ta').classList.remove('on')};onkeydown=e=>{keys[e.code]=1;const d=['Digit1','Digit2','Digit3'].indexOf(e.code);if(d>=0&&play)equipar(d)};onwheel=e=>{if(play&&document.pointerLockElement)equipar(qual+Math.sign(e.deltaY))};onkeyup=e=>keys[e.code]=0;onmouseup=e=>{if(touch)return;if(e.button==0)fire=0;if(e.button==2)aiming=0};
+let zoom=4;
+const zm=document.createElement('div');zm.id='zm';zm.hidden=true;zm.innerHTML='<button>−</button><b></b><button>+</button>';document.body.append(zm);
+const mudaZoom=d=>{zoom=Math.max(2,Math.min(12,zoom+d));zm.children[1].textContent=zoom+'×'};mudaZoom(0);
+zm.children[0].onpointerdown=e=>{e.preventDefault();mudaZoom(-1)};zm.children[2].onpointerdown=e=>{e.preventDefault();mudaZoom(1)};
+addEventListener('keydown',e=>{if(e.key==='+'||e.key==='=')mudaZoom(1);if(e.key==='-')mudaZoom(-1)});
+const look=(dx,dy,s)=>{s*=sens*(lente>.5?Math.max(.08,fov/80):1-.5*aim);yaw-=dx*s;pitch=Math.max(-1.55,Math.min(1.55,pitch-dy*s));turn+=dx*s;if(dx||dy)pulou=true};
+onblur=()=>{for(const k in keys)keys[k]=0;fire=aiming=jump=reload=0;$('ta').classList.remove('on')};onkeydown=e=>{keys[e.code]=1;const d=['Digit1','Digit2','Digit3'].indexOf(e.code);if(d>=0&&play)equipar(d)};onwheel=e=>{if(play&&document.pointerLockElement)lente>.5?mudaZoom(-Math.sign(e.deltaY)):equipar(qual+Math.sign(e.deltaY))};onkeyup=e=>keys[e.code]=0;onmouseup=e=>{if(touch)return;if(e.button==0)fire=0;if(e.button==2)aiming=0};
 onmousedown=e=>{if(touch||!play||e.target!==R.domElement)return;if(!document.pointerLockElement)return travar();if(e.button==0)fire=1;if(e.button==2)aiming=1};
 // se o navegador negar a captura do mouse, arrastar também gira a câmera
 onmousemove=e=>{if(document.pointerLockElement||(play&&e.buttons&&e.target===R.domElement&&!touch))look(e.movementX,e.movementY,.0022)};
@@ -200,7 +206,7 @@ const ritmo=t=>{if(ultimo){soma+=t-ultimo;quadros++}ultimo=t;if(t-shown<1000||!q
  if(bons>=10){bons=0;if(cfg.auto&&escala<PMAX)nova=Math.min(PMAX,escala+.1);else if(ajuste.nivel)ajuste.nivel--}
  if(nova!==escala){escala=nova;R.setPixelRatio(escala)}};
 let lenteAntes=-1,uh=0,lentos=0,bons=0;
-let falhas=0;const laco=t=>{if(assando||!quadro(t,!play?30:cfg.fps))return;if(!play){trilha.passo(0,0);rotulos.esconde();podio.some()}ritmo(t);const start=performance.now(),dt=Math.max(.001,Math.min(.05,(t-t0)/1000));t0=t;
+let falhas=0;const laco=t=>{if(assando||!quadro(t,!play?30:cfg.fps))return;if(!play){zm.hidden=true;trilha.passo(0,0);rotulos.esconde();podio.some()}ritmo(t);const start=performance.now(),dt=Math.max(.001,Math.min(.05,(t-t0)/1000));t0=t;
  if(!play){janela.x=janela.y=1;flashO=0;clarao(cam,0,0,false);vm.visible=false;mira=aim=lente=0;$('luneta').style.visibility='hidden';for(const o of[...avatares,...corpos,...(eu?[eu]:[])]){o.g.visible=false;if(o.s)o.s.visible=false}if(box){const a=t*.00006;cam.position.set(Math.cos(a)*30,11+Math.sin(a*2)*4,Math.sin(a)*30);cam.lookAt(0,2,0);visiveis(R,cam);cine.giro.value.set(0,0);cine.zoom.value=cine.dano.value=0;desenha()}return}
  const E=ents,G=game;if($('hud').hidden){$('hud').hidden=$('top').hidden=$('mid').hidden=false}
  sincroniza(dt);
@@ -239,7 +245,7 @@ let falhas=0;const laco=t=>{if(assando||!quadro(t,!play?30:cfg.fps))return;if(!p
  bob+=dt*speed*1.9;const amp=Math.min(1,speed/2.5)*cm*(1-.8*aim);
  const p=Math.floor((bob*2+1.571)/6.283);if(p!==passada){passada=p;if(speed>.75&&ar<.5)S.toca(S.sorteia('passo',3),.35+.4*corre,.95+Math.random()*.1+.08*corre)||som(.09,corre>.5?900:600,.12+.12*corre)}
  roll+=((-lat*.0045-Math.max(-.012,Math.min(.012,turn/dt*.003)))*cm*(1-aim)-roll)*ease(8);turn=0;
- fov+=(80-25*aim-37*lente+(speed*.35+corre*11+batida*2.2-impacto*6)*cm*(1-aim)-fov)*ease(12);if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
+ fov+=((80-25*aim)*(1-lente)+114.6*Math.atan(.839/zoom)*lente+(speed*.35+corre*11+batida*2.2-impacto*6)*cm*(1-aim)-fov)*ease(12);if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
  camY=Math.abs(E[1]-camY)>.6?E[1]:camY+(E[1]-camY)*ease(18);cam.position.set(E[0],camY+(E[4]>0?.8:.15)+Math.sin(bob*2)*(.022+.028*corre)*amp-dip*.17*cm,E[2]);const lado=Math.sin(bob)*(.016+.016*corre)*amp;cam.position.x+=Math.cos(yaw)*lado;cam.position.z-=Math.sin(yaw)*lado;const T=t*.001,treme=trauma*trauma*cm,solto=cm*(1-.85*aim);
  cam.rotation.set(pitch+kick+(Math.sin(T*1.6)*.0035+Math.sin(T*3.7)*.0012)*solto-corre*.02*cm+Math.sin(bob*2)*.006*corre*amp+Math.sin(T*47)*.025*treme,
   yaw+(Math.sin(T*.9)*.003+Math.sin(T*2.3)*.0015)*solto+Math.sin(bob)*.006*corre*amp+Math.sin(T*39+1)*.02*treme,roll+Math.sin(bob)*(.008+.012*corre)*amp+Math.sin(T*53)*.035*treme);
@@ -255,6 +261,7 @@ let falhas=0;const laco=t=>{if(assando||!quadro(t,!play?30:cfg.fps))return;if(!p
  // leva a alça de mira (ou a ocular) até o centro da tela
  if(A?.olho){const o=A.olho,k=vm.scale.x;vm.position.lerp(bola.center.set(-o.x*k,-o.y*k,-(sniper?.035:.11)-o.z*k),aim);vm.rotation.x*=1-aim;vm.rotation.y*=1-aim;vm.rotation.z*=1-aim}
  flashO=shot&&cfg.flash?1:flashO*Math.exp(-dt*14);if(flashO<.02)flashO=0;
+ zm.hidden=!(lente>.5&&E[4]>0);
  if(lente!==lenteAntes){lenteAntes=lente;$('x').style.opacity=1-lente;const l=$('luneta');l.style.visibility=lente>0?'visible':'hidden';l.style.opacity=lente;l.firstElementChild.style.transform=`scale(${1.45-.45*lente})`}
  // ao mirar, a câmera se aproxima e passa para a 1ª pessoa
  const atras=terceira&&aim<.5&&!!camera3&&!!eu,recuo=atras?camera3(cam,E,yaw,pitch,kick,1-aim*2):0;
@@ -311,5 +318,6 @@ let falhas=0;const laco=t=>{if(assando||!quadro(t,!play?30:cfg.fps))return;if(!p
  if(cena){janela.x=janela.y=1;visiveis(R,cam)}desenha();measure(start)};
 R.setAnimationLoop(t=>{try{laco(t)}catch(e){console.error(e);if(falhas++<3)$('fps').textContent='Erro: '+String(e.message||e).slice(0,120)}});
 // a placa de vídeo caiu: reabre no modo seguro
+R.backend.device?.addEventListener('uncapturederror',e=>{console.error(e.error.message);if(!seguro){try{sessionStorage.setItem('carregando','1')}catch{}location.reload()}});
 R.backend.device?.lost.then(i=>{if(i.reason==='destroyed')return;try{sessionStorage.setItem('carregando','1')}catch{}location.reload()});
 R.domElement.addEventListener('webglcontextlost',()=>{try{sessionStorage.setItem('carregando','1')}catch{}location.reload()});

@@ -7,7 +7,7 @@ const banco=(modo,f)=>new Promise((ok,no)=>{const q=indexedDB.open('luz',1);q.on
 const tenta=p=>p.catch(e=>console.warn(e));
 const faixa=pre=>IDBKeyRange.bound(pre,pre+'\uffff');
 export async function criarLuz(map){
- const indice=await(await fetch('modelos/uv2.json')).json(),uvs=new Uint16Array(await(await fetch('modelos/uv2.bin')).arrayBuffer());
+ const[indice,bin]=await Promise.all([fetch('modelos/uv2.json').then(r=>r.json()),fetch('modelos/uv2.bin').then(r=>r.arrayBuffer())]),uvs=new Uint16Array(bin);
  const planas=[],folhas=[],tris=[],flags=[],originais=new Map();
  map.traverse(o=>{if(!o.isMesh)return;let g=o.geometry;const nt=(g.index?g.index.count:g.attributes.position.count)/3,onde=indice[o.material.name+'_'+nt];
   g=o.geometry=g.index?g.toNonIndexed():g;const n=nt*3,p=g.attributes.position,nr=g.attributes.normal,P=new Float32Array(n*3),N=new Float32Array(n*3),v=new THREE.Vector3(),m=new THREE.Matrix3().getNormalMatrix(o.matrixWorld);

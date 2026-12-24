@@ -80,5 +80,6 @@ export function conectar(cb){
   else if(conn?.open&&!(conn.dataChannel?.bufferedAmount>65536))conn.send(cb.estado())};
  addEventListener('pagehide',()=>larga()); // fechou o app: libera a sala na hora
  addEventListener('pageshow',e=>{if(e.persisted){local=null;proxima=0}});
+ local=sala(null);
  relogio(50,tique);
  return{get host(){return!!local}}}

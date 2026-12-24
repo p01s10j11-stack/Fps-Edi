@@ -128,3 +128,10 @@ body,button,select,input{font-family:Chakra,system-ui,sans-serif;font-synthesis:
 @media(pointer:coarse){#fps{left:56px;top:20px}}
 #hud .placar,#hud .feed div,#hud .muni,#hud .vida,#hud .mapa,#hud .arma{border-radius:8px;overflow:hidden}
 #menu:not([hidden])~#fps{visibility:hidden}
+
+/* luneta */
+#luneta i::before{background:linear-gradient(#000,#000) left/32% 4px no-repeat,linear-gradient(#000,#000) right/32% 4px no-repeat,linear-gradient(#000,#000) bottom/4px 32% no-repeat,
+ linear-gradient(#000,#000) center/100% 1px no-repeat,linear-gradient(#000,#000) center/1px 100% no-repeat,
+ repeating-linear-gradient(90deg,#000 0 2px,#0000 2px 4vmin) center/36vmin 9px no-repeat,repeating-linear-gradient(#000 0 2px,#0000 2px 4vmin) center/9px 36vmin no-repeat}
+#zm{left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;z-index:3;color:#fff}
+#zm *{position:static}#zm button{width:52px;height:44px;border-radius:12px;background:#18211acc;color:#fff;font-size:26px}#zm b{min-width:44px;text-align:center}

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 export function criarBots(parede){
  const o=new THREE.Vector3(),d=new THREE.Vector3(),baixo=new THREE.Vector3(0,-1,0);
- const B=Array.from({length:8},()=>({x:0,z:0,hp:0,lado:Math.random()<.5?1:-1,troca:0,ve:0,alvo:-1,ferido:false,yaw:null,visto:0}));
+ const B=Array.from({length:8},()=>({x:0,z:0,hp:0,lado:Math.random()<.5?1:-1,troca:0,ve:0,alvo:-1,ferido:false,yaw:null,visto:0,preso:0,ang:0}));
  // só anda se não houver parede no caminho e tiver chão no destino
  function andar(e,i,dx,dz){const len=Math.hypot(dx,dz);if(len<1e-5)return true;
   o.set(e[i],e[i+1]+.35,e[i+2]);d.set(dx/len,0,dz/len);if(parede(o,d,len+.25)<len+.25)return false;
@@ -25,6 +25,8 @@ export function criarBots(parede){
      if((b.troca-=dt)<=0||apanhou){b.troca=.5+Math.random()*.9;b.lado=-b.lado}
      const ax=E[j]-E[i],az=E[j+2]-E[i+2],r=Math.hypot(ax,az)||1,recua=hp<40?.8:r<1.2?.5:0,v=(apanhou?2:1)*dt;
      if(!andar(E,i,(-az/r*b.lado-ax/r*recua)*v,(ax/r*b.lado-az/r*recua)*v))b.lado=-b.lado}
-    else if(!parado&&Math.hypot(mx,mz)<.2)andar(E,i,mx*.3,mz*.3)}
+    else if(!parado&&Math.hypot(mx,mz)<.2)andar(E,i,mx*.3,mz*.3);
+    b.preso=parado&&b.alvo<0?b.preso+dt:b.preso>1.5?b.preso+dt:0;
+    if(b.preso>1.5){if(!andar(E,i,Math.cos(b.ang)*dt*1.5,Math.sin(b.ang)*dt*1.5))b.ang=Math.random()*6.28;if(b.preso>2.3){b.preso=0;b.ang=Math.random()*6.28}}}
    b.x=E[i];b.z=E[i+2]}};
  passo.viu=n=>B[n].visto>.35+Math.random()*.3;return passo}
