@@ -14,16 +14,13 @@ var fcool: f32 = 0.22;
 var fdmg: f32 = 34;
 var frec: f32 = 1.5;
 export fn weapon(a: f32, b: f32, c: f32, d: f32) void { mag = a; fcool = b; fdmg = c; frec = d; G[2] = a; G[3] = 0; }
-var mode: u32 = 0; // 0 mata-mata, 1 um tiro, 2 treino
-export fn setMode(v: u32) void { mode = v; }
 var away: [8]f32 = @splat(0);
 var vel: [2]f32 = .{0,0};
 var vy: [8]f32 = @splat(0);
-var online: u32 = 0;
-var calm: [8]f32 = @splat(0); // segundos sem levar dano
-var KF: [17]f32 = @splat(0); // total, depois 8 pares (matou, morreu)
-export fn feed() [*]f32 { return &KF; }
-export fn net(v: u32) void { online = v; }
+var npc: u32 = 0; // bit i: a entidade i é um NPC simulado neste aparelho (só o host)
+export fn sim(mask: u32) void { npc = mask; }
+var H: [17]f32 = @splat(0); // tiros de NPC no quadro: total, depois pares (atirou, levou)
+export fn npcHits() [*]f32 { return &H; }
 export fn place(s: u32) void { spawn(0, s % 8); }
 var cool: [8]f32 = @splat(0);
 var seed: u32 = 7;
@@ -125,8 +122,8 @@ fn spawn(i: usize, s: usize) void {
   safe[i] = .{e[0],e[1],e[2]}; e[3] = m.atan2(e[0], e[2]); e[4] = 100; e[6] = 0; e[7] = 0; vy[i] = 0;
 }
 export fn start() void {
-  goal = @splat(0); think = @splat(0); @memset(&trail[0], 0); for (&trail) |*t| @memset(t, 0);
-  for (0..8) |i| { calm[i] = 0; spawn(i, i); E[i*8+5] = 0; }
+  goal = @splat(0); think = @splat(0); for (&trail) |*t| @memset(t, 0);
+  for (0..8) |i| spawn(i, i);
   G = .{1,3,mag,0,0,0,0,0};
 }
 fn pos(i: usize, h: f32) V { return .{ E[i*8], E[i*8+1] + h, E[i*8+2] }; }
@@ -167,23 +164,17 @@ fn move(i: usize, dx: f32, dz: f32, jump: bool, dt: f32) void {
   if (e[1] <= ground or (on and !jump and e[1] - ground < 0.6*K)) { e[1] = ground; vy[i] = 0; }
   rescue(i, dt);
 }
-fn hurt(v: usize, k: usize, dmg: f32) void {
-  const e = E[v*8..][0..8]; e[4] -= if (mode == 1 and online == 0) 100 else dmg; e[7] = 0.5; calm[v] = 0;
-  if (e[4] <= 0) { e[6] = 3; E[k*8+5] += 1;
-    const at = @as(usize, @intFromFloat(KF[0])) % 8; KF[1+at*2] = @floatFromInt(k); KF[2+at*2] = @floatFromInt(v); KF[0] += 1; }
-}
 export fn step(dt: f32, fwd: f32, side: f32, yaw: f32, pitch: f32, fire: u32, jump: u32, rel: u32) void {
-  G[4] = 0; G[5] = 0; E[3] = yaw;
-  if (G[0] == 1) { G[1] -= dt; if (G[1] <= 0) { G[0] = 2; G[1] = if (mode == 2 and online == 0) 3599 else 300; } return; }
+  G[4] = 0; G[5] = 0; H[0] = 0; E[3] = yaw;
+  if (G[0] == 1) { G[1] -= dt; if (G[1] <= 0) { G[0] = 2; G[1] = 300; } return; }
   if (G[0] != 2) return;
   G[1] -= dt; if (G[1] <= 0) { G[0] = 3; return; }
   for (0..8) |i| {
-    if (i > 0 and online != 0) break;
+    if (i > 0 and (npc >> @intCast(i)) & 1 == 0) continue;
     const e = E[i*8..][0..8]; cool[i] -= dt; e[7] = @max(0, e[7] - dt);
     if (e[4] <= 0) { e[6] -= dt; if (e[6] <= 0) { spawn(i, (i + @as(usize, @intFromFloat(rnd()*8))) % 8); if (i == 0) G[2] = mag; } continue; }
-    calm[i] += dt; if (online == 0 and calm[i] > 5) e[4] = @min(100, e[4] + 8 * dt); // regenera após 5 s
     if (i == 0) {
-      const s = @sin(yaw); const c = @cos(yaw); const l = @max(1, @sqrt(fwd*fwd+side*side)); const sp: f32 = (if (rel & 2 != 0) @as(f32,2.2) else 1.5) / l; const k = @min(1, dt * @as(f32, if (vy[0] != 0) 2.5 else if (fwd != 0 or side != 0) 9 else 7));
+      const s = @sin(yaw); const c = @cos(yaw); const l = @max(1, @sqrt(fwd*fwd+side*side)); const sp: f32 = (if (rel & 2 != 0) @as(f32,4.3) else 1.7) / l; const k = @min(1, dt * @as(f32, if (vy[0] != 0) 2.5 else if (fwd != 0 or side != 0) 9 else 7));
       vel[0] += ((-s*fwd + c*side)*sp - vel[0]) * k; vel[1] += ((-c*fwd - s*side)*sp - vel[1]) * k;
       move(0, vel[0]*dt, vel[1]*dt, jump != 0, dt);
       if (G[3] > 0) { G[3] -= dt; if (G[3] <= 0) G[2] = mag; }
@@ -193,7 +184,7 @@ export fn step(dt: f32, fwd: f32, side: f32, yaw: f32, pitch: f32, fire: u32, ju
         const o = pos(0,1.6*K); const d: V = .{ -s*@cos(pitch), @sin(pitch), -c*@cos(pitch) };
         var best = ray(o, d, 100); var hit: usize = 0;
         for (1..8) |j| { if (E[j*8+4] <= 0) continue; for ([3]f32{0.45*K,0.95*K,1.5*K}) |h| { const v = pos(j,h) - o; const t = dot(v,d); const off = v - d * @as(V, @splat(t)); if (t > 0 and t < best and dot(off,off) < 0.03) { best = t; hit = j; } } }
-        if (hit != 0) { if (online != 0) G[5] = @floatFromInt(hit) else hurt(hit, 0, fdmg); }
+        if (hit != 0) G[5] = @floatFromInt(hit);
       }
       continue;
     }
@@ -215,6 +206,9 @@ export fn step(dt: f32, fwd: f32, side: f32, yaw: f32, pitch: f32, fire: u32, ju
       const dx = cx(at) - e[0]; const dz = cz(at) - e[2]; const l = @sqrt(dx*dx+dz*dz);
       if (l > 0.05) { if (!see) e[3] = m.atan2(-dx,-dz); move(i, dx/l*2.0*dt, dz/l*2.0*dt, false, dt); }
     } else move(i,0,0,false,dt);
-    if (see and cool[i] <= 0 and (mode != 2 or online != 0)) { cool[i] = 0.5 + rnd()*0.5; if (rnd() < 0.35) hurt(near, i, 17); }
+    if (see and cool[i] <= 0) {
+      cool[i] = 0.5 + rnd()*0.5; e[7] = 0.5; // e[7] > .45: está atirando
+      if (rnd() < 0.35) { const at = @as(usize, @intFromFloat(H[0])); H[1+at*2] = @floatFromInt(i); H[2+at*2] = @floatFromInt(near); H[0] += 1; }
+    }
   }
 }

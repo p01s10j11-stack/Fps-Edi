@@ -1,53 +1,83 @@
-// Online P2P (WebRTC via PeerJS). Quem abre a sala é o host e decide vida, abates, tempo e personagens.
-const PREFIXO='arenadosovos-edi-v3-',MAX=3;
-function sala(modo){
- const P=new Map();let t0=null,id=0,seq=0;const F=[];
- const novo=(p,now)=>{p.hp=100;p.dead=0};
- const sync=(d,key)=>{const now=performance.now()/1000;
+// Sala única, online P2P (WebRTC via PeerJS). O primeiro a entrar é o host: decide vida, abates, tempo e NPCs.
+// Se o host sai, outro jogador assume a partida de onde estava. Sem nenhum jogador real, a partida acaba.
+const SALA='arenadosovos-edi-v4-unica',MAX=8,DUR=300,FIM=15;
+export const NPCS=['Falcão','Lobo','Víbora','Corvo','Urso','Tigre','Águia','Onça'];
+// 8 lugares fixos: quem não tem jogador real é NPC
+export function sala(ant){
+ const P=new Map(),agora=()=>performance.now()/1000;
+ const E=Array.from({length:MAX},()=>({hp:100,kills:0,deaths:0,dead:0,hit:0,pos:null,yaw:0,fire:0,wp:0,rl:0}));
+ let id=ant?.match??(Math.random()*1e9|0),t0=agora()-(ant?ant.t:3),seq=0;const F=[]; // sala nova começa sem contagem
+ if(ant){for(const p of ant.players)Object.assign(E[p.g],{hp:p.hp||100,kills:p.kills,deaths:p.deaths,pos:p.vivo?[p.x,p.y,p.z]:null,yaw:p.yaw});
+  F.push(...ant.feed);seq=F.at(-1)?.n??0}
+ const zera=e=>{e.hp=100;e.dead=0};
+ const dono=g=>{for(const p of P.values())if(p.g===g)return p};
+ function acerto(k,v,dano,w,now){const q=E[v];if(!q||v===k||q.hp<=0||E[k].hp<=0||!q.pos)return;
+  q.hit=now;q.hp-=Math.max(0,Math.min(100,+dano||0));
+  if(q.hp<=0){q.hp=0;q.dead=now+3;q.deaths++;E[k].kills++;F.push({n:++seq,k,v,w});if(F.length>5)F.shift()}}
+ function sync(d,key){const now=agora();
   for(const[k,p]of P)if(k!==key&&now-p.seen>5)P.delete(k);
-  let p=P.get(key);const livre=c=>![...P.values()].some(q=>q!==p&&q.c===c);
-  if(!p){if(P.size>=MAX)return{full:1};p={c:[d.ch,0,1,2].find(c=>c>=0&&c<MAX&&livre(c)),kills:0,deaths:0,ready:false,pos:null,tok:3,tt:now};novo(p,now);P.set(key,p)}
-  else if(d.ch!==p.c&&d.ch>=0&&d.ch<MAX&&livre(d.ch))p.c=d.ch;
-  p.seen=now;
-  if(p.hp>0&&now-(p.hit||0)>5)p.hp=Math.min(100,p.hp+8*Math.min(.5,now-(p.rt||now)));p.rt=now;
-  if([d.x,d.y,d.z,d.yaw].every(Number.isFinite))p.pos=[d.x,d.y,d.z];
-  if(d.ready&&!p.ready)novo(p,now);
-  Object.assign(p,{ready:!!d.ready,yaw:+d.yaw||0,fire:d.fire?1:0,wp:d.wp|0,rl:d.rl?1:0});
-  if(p.dead&&now>=p.dead)novo(p,now);
+  let p=P.get(key);
+  if(!p){if(P.size>=MAX)return{full:1};
+   const livre=g=>Number.isInteger(g)&&g>=0&&g<MAX&&!dono(g),volta=d.match===id&&livre(d.eu);
+   p={g:volta?d.eu:[...E.keys()].find(livre),tok:3,tt:now};P.set(key,p);
+   if(!volta)Object.assign(E[p.g],{hp:100,kills:0,deaths:0,dead:0,pos:null})}
+  p.seen=now;p.nome=String(d.nome||'').slice(0,14);
+  const eu=E[p.g],t=now-t0,valendo=t>3&&t<DUR+3;
+  const poe=(e,x,y,z,yaw,fire)=>{if([x,y,z,yaw].every(Number.isFinite)){e.pos=[x,y,z];e.yaw=yaw;e.fire=fire?1:0}};
+  poe(eu,d.x,d.y,d.z,d.yaw,d.fire);eu.wp=d.wp|0;eu.rl=d.rl?1:0;
   p.tok=Math.min(3,p.tok+(now-p.tt)*9.5);p.tt=now;
-  const rs=[...P.values()].filter(q=>q.ready);
-  for(const[c,dano]of(d.hits||[]).slice(0,5)){const q=rs.find(q=>q.c===c);
-   if(!(q&&q!==p&&t0!==null&&now-t0>3&&now-t0<303&&p.tok>=1&&p.ready&&p.hp>0&&q.hp>0&&p.pos&&q.pos))continue;
-   p.tok--;const dx=q.pos[0]-p.pos[0],dz=q.pos[2]-p.pos[2],r=Math.hypot(dx,dz),a=Math.atan2(-dx,-dz)-p.yaw;
+  if(valendo)for(const[v,dano]of(d.hits||[]).slice(0,5)){const q=E[v];if(p.tok<1||!q?.pos||!eu.pos)continue;p.tok--;
+   const dx=q.pos[0]-eu.pos[0],dz=q.pos[2]-eu.pos[2],r=Math.hypot(dx,dz),a=Math.atan2(-dx,-dz)-eu.yaw;
    if(r>100||(r>2&&Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))>.9))continue;
-   q.hit=now;q.hp-=modo()===1?100:Math.max(0,Math.min(100,+dano||0));
-   if(q.hp<=0){q.hp=0;q.dead=now+3;q.deaths++;p.kills++;F.push({n:++seq,k:p.c,v:q.c,w:p.wp});if(F.length>5)F.shift()}}
-  if(!rs.length)t0=null;
-  else if(t0===null||now-t0>=309){t0=now;id++;for(const q of P.values()){q.kills=0;novo(q,now)}}
-  const t=t0===null?0:now-t0,[phase,timer]=t0===null?[0,0]:t<3?[1,3-t]:t<303?[2,303-t]:[3,309-t];
-  return{feed:F,you:p.c,taken:[...P.values()].filter(q=>q!==p).map(q=>q.c),n:P.size,match:id,phase,timer,me:{hp:p.hp,deaths:p.deaths},
-   players:rs.filter(q=>q.pos).map(q=>({c:q.c,x:q.pos[0],y:q.pos[1],z:q.pos[2],yaw:q.yaw,fire:q.fire,wp:q.wp,rl:q.rl,hp:q.hp,kills:q.kills}))}};
+   acerto(p.g,v,dano,eu.wp,now)}
+  // só o host move os NPCs
+  if(key==='host'){
+   for(const[g,x,y,z,yaw,fire]of d.npc||[])if(E[g]&&!dono(g)){poe(E[g],x,y,z,yaw,fire);E[g].wp=g%3;E[g].rl=0}
+   if(valendo)for(const[k,v]of d.tirosNpc||[])if(E[k]&&!dono(k))acerto(k,v,17,k%3,now);
+   for(const e of E){if(e.hp>0&&e.hp<100&&now-e.hit>5)e.hp=Math.min(100,e.hp+8*Math.min(.5,now-(e.rt||now)));e.rt=now;
+    if(e.dead&&now>=e.dead)zera(e)}
+   if(t>=DUR+3+FIM){t0=now;id++;F.length=0;for(const e of E){e.kills=0;zera(e)}}}
+  const s=now-t0,[phase,timer]=s<3?[1,3-s]:s<DUR+3?[2,DUR+3-s]:[3,DUR+3+FIM-s];
+  return{feed:F,you:p.g,match:id,t:s,phase,timer,
+   players:E.map((e,g)=>{const q=dono(g),[x,y,z]=e.pos??[0,0,0];return{g,npc:!q,vivo:!!e.pos,nome:q?q.nome||'Jogador '+(g+1):NPCS[g],x,y,z,yaw:e.yaw,fire:e.fire,wp:e.wp,rl:e.rl,hp:e.hp,kills:e.kills,deaths:e.deaths}})}}
  return{sync,sair:k=>P.delete(k)}}
 
-// entrar(nome, {estado, snapshot, caiu, modo}) -> promessa de {host, fechar}
-export async function entrar(nome,cb){
- const{Peer}=await import('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm');
- const abrir=id=>new Promise((ok,no)=>{const o=window.PEER_OPTS||{},p=id?new Peer(id,o):new Peer(o);
-  const t=setTimeout(()=>{p.destroy();no(new Error('sem resposta do servidor de salas'))},10000);
+// relógio em worker: não desacelera quando a aba fica em segundo plano
+const relogio=(ms,f)=>{const u=URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${ms})`])),w=new Worker(u);w.onmessage=f;URL.revokeObjectURL(u)};
+
+// conectar({estado, snapshot, status, tique}): joga na hora e procura a sala; refaz sozinho se cair
+export function conectar(cb){
+ let local=null,peer=null,conn=null,ultimo=null,recebido=0,procurando=false,proxima=0,antes=performance.now();
+ const larga=()=>{const p=peer;peer=conn=null;p?.destroy()};
+ // sem rede (ou enquanto procura) a partida roda aqui, continuando do último estado visto
+ const assume=()=>{larga();local??=sala(ultimo)};
+ const abrir=(Peer,id)=>new Promise((ok,no)=>{const o=window.PEER_OPTS||{},p=id?new Peer(id,o):new Peer(o);
+  const t=setTimeout(()=>{p.destroy();no(Error('sem resposta do servidor de salas'))},8000);
   p.once('open',()=>{clearTimeout(t);ok(p)});p.once('error',e=>{clearTimeout(t);p.destroy();no(e)})});
- const sid=PREFIXO+nome;let peer,timer,vivo=true;
- const fechar=()=>{vivo=false;clearInterval(timer);peer?.destroy()};
- try{peer=await abrir(sid)}catch(e){if(e.type!=='unavailable-id')throw e}
- if(peer){const s=sala(cb.modo);
-  peer.on('connection',c=>{c.on('data',d=>{if(vivo&&d&&c.open)c.send(s.sync(d,c.peer))});c.on('close',()=>s.sair(c.peer))});
-  peer.on('disconnected',()=>{if(vivo&&!peer.destroyed)peer.reconnect()});
-  const tick=()=>cb.snapshot(s.sync(cb.estado(),'host'));tick();timer=setInterval(tick,50);
-  return{host:true,fechar}}
- peer=await abrir();
- const c=peer.connect(sid,{reliable:true,serialization:'json'});
- await new Promise((ok,no)=>{const t=setTimeout(()=>{peer.destroy();no(new Error('não conectou ao dono da sala'))},12000);c.once('open',()=>{clearTimeout(t);ok()})});
- const caiu=()=>{if(!vivo)return;fechar();cb.caiu()};
- let ultimo=performance.now();
- c.on('data',d=>{ultimo=performance.now();if(vivo)cb.snapshot(d)});c.on('close',caiu);
- timer=setInterval(()=>{if(performance.now()-ultimo>7000)return caiu();if(c.open)c.send(cb.estado())},50);
- return{host:false,fechar}}
+ const entrega=s=>{if(s.full){cb.status('Sala cheia: tentando de novo…');assume();proxima=performance.now()+5000;return}ultimo=s;cb.snapshot(s)};
+ async function procurar(){if(procurando)return;procurando=true;
+  try{const{Peer}=await import('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm');
+   let p=null;try{p=await abrir(Peer,SALA)}catch(e){if(e.type!=='unavailable-id')throw e}
+   if(p){// sou o host
+    peer=p;local??=sala(ultimo);const s=local;
+    p.on('connection',c=>{c.on('data',d=>{if(peer!==p||!d||!c.open||c.dataChannel?.bufferedAmount>65536)return;c.send(s.sync(d,c.peer))});c.on('close',()=>s.sair(c.peer))});
+    p.on('disconnected',()=>{if(peer===p&&!p.destroyed)p.reconnect()});cb.status('online')}
+   else{p=await abrir(Peer);const c=p.connect(SALA,{reliable:true,serialization:'json'});
+    await new Promise((ok,no)=>{const t=setTimeout(()=>{p.destroy();no(Error('não conectou ao host'))},6000);c.once('open',()=>{clearTimeout(t);ok()})});
+    peer=p;conn=c;local=null;recebido=performance.now();
+    c.on('data',d=>{if(conn!==c)return;recebido=performance.now();entrega(d)});
+    c.on('close',()=>{if(conn===c){assume();proxima=performance.now()+300+Math.random()*900}});cb.status('online')}}
+  catch(e){console.warn(e);assume();cb.status('Sem conexão: jogando com NPCs, tentando conectar…');proxima=performance.now()+4000+Math.random()*4000}
+  procurando=false}
+ const tique=()=>{const now=performance.now(),dt=Math.min(.1,(now-antes)/1000),parou=now-antes>6000;antes=now;
+  // o aparelho ficou suspenso: os outros já me consideraram fora, então entro de novo
+  if(parou&&peer){larga();local=null;proxima=0}
+  if(conn&&now-recebido>5000){assume();proxima=now}
+  if(!peer&&!procurando&&now>=proxima)procurar();
+  cb.tique(dt);
+  if(local)entrega(local.sync(cb.estado(),'host'));
+  else if(conn?.open&&!(conn.dataChannel?.bufferedAmount>65536))conn.send(cb.estado())};
+ addEventListener('pagehide',()=>larga()); // fechou o app: libera a sala na hora
+ addEventListener('pageshow',e=>{if(e.persisted){local=null;proxima=0}});
+ relogio(50,tique);
+ return{get host(){return!!local}}}

@@ -1,13 +1,11 @@
 // guarda o jogo no aparelho; arquivo pesado só baixa de novo se mudar no servidor
-const NOME='arena-v1',PESADO=/\.(glb|webp|bin|wasm|woff2)$/;
+const NOME='arena-v6',PESADO=/\.(glb|webp|bin|bake|wasm|woff2|mp3)$/;
 self.oninstall=()=>self.skipWaiting();
-self.onactivate=e=>e.waitUntil(clients.claim());
+self.onactivate=e=>e.waitUntil(Promise.all(['arena-v1','arena-v2','arena-v3','arena-v4','arena-v5'].map(n=>caches.delete(n))).then(()=>clients.claim()));
 const marca=r=>r.headers.get('etag')||r.headers.get('last-modified')||r.headers.get('content-length');
 async function responder(req){
  const u=new URL(req.url),c=await caches.open(NOME),salvo=await c.match(req.url);
- if(salvo&&req.cache!=='reload'){
-  if(u.origin!==location.origin)return salvo;
-  if(PESADO.test(u.pathname))try{const h=await fetch(req.url,{method:'HEAD',cache:'no-store'});if(!h.ok||marca(h)===marca(salvo))return salvo}catch{return salvo}}
+ if(salvo&&req.cache!=='reload')return salvo;
  try{const r=await(u.origin===location.origin?fetch(req.url,{cache:'no-cache'}):fetch(req));
   if(r.status===200){const copia=r.clone();c.delete(req.url,{ignoreSearch:true}).then(()=>c.put(req.url,copia)).catch(()=>{})}
   return r}

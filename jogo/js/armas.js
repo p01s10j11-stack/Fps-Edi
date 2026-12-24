@@ -1,3 +1,4 @@
+import {criarPernas} from './pernas.js';
 import * as THREE from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 // eye: onde fica o olho do jogador dentro do arquivo de cada arma
@@ -35,6 +36,8 @@ export async function leve(molde){try{
  const{MeshoptSimplifier:S}=await import('https://cdn.jsdelivr.net/npm/meshoptimizer@0.21.0/meshopt_simplifier.module.js');await S.ready;
  const m=clone(molde);m.traverse(o=>{if(!o.isMesh||!o.geometry.index)return;const g=o.geometry,p=g.attributes.position,I=Uint32Array.from(g.index.array),P=new Float32Array(p.count*3);
   for(let i=0;i<p.count;i++)P.set([p.getX(i),p.getY(i),p.getZ(i)],i*3);
+  // solda vértices repetidos (mesma posição e textura); sem isso o simplificador quase não reduz
+  const uv=g.attributes.uv,un=new Map();for(let k=0;k<I.length;k++){const i=I[k],c=[P[i*3],P[i*3+1],P[i*3+2],uv?.getX(i),uv?.getY(i)].map(x=>x?.toFixed(3)).join();let j=un.get(c);if(j===undefined)un.set(c,j=i);I[k]=j}
   const[r]=S.simplify(I,P,3,Math.floor(I.length*.3/3)*3,.04),n=new THREE.BufferGeometry();for(const k in g.attributes)n.setAttribute(k,g.attributes[k]);n.setIndex(new THREE.BufferAttribute(r,1));o.geometry=n});
  return m}catch(e){console.warn('NPC leve indisponível',e);return molde}}
 export const NOMES=['Black Ops','Keegan','CS FBI'];
@@ -81,7 +84,7 @@ export function personagem(molde,id,fuzis,dados,recargas){
  for(const a of A){a.fogo.setLoop(THREE.LoopOnce);a.recarga.setLoop(THREE.LoopOnce)}
  let arma=-1,atual=null,rl=0;
  const raiz=new THREE.Group();raiz.add(g);raiz.scale.setScalar(.5);raiz.visible=false;
- return{g:raiz,andar:w=>coxas.forEach((o,j)=>o.quaternion.setFromAxisAngle(eixo[j],Math.sin(w+j*Math.PI)*.55).multiply(r0[j])),
+ return{g:raiz,andar:criarPernas(g,O.coxa),
   anima(dt,w,movendo,tiro,recarga){
    if(w!==arma){mixer.stopAllAction();armas.forEach((a,i)=>a.visible=i===w);arma=w;atual=null}
    const a=A[w],novo=recarga&&!rl?'recarga':tiro&&!recarga?'fogo':null;rl=recarga;

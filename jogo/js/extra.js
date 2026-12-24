@@ -53,7 +53,10 @@ export function corpo(molde){
 const ossos=o=>o.children.filter(c=>c.isBone);
 // dedos na ordem polegar, indicador ... mínimo (achados pela posição: vale para qualquer esqueleto)
 function dedos(h){h.updateWorldMatrix(true,true);const w=h.getWorldPosition(V()),p=c=>c[0].getWorldPosition(V());
- const l=ossos(h).filter(c=>!/weapon/i.test(c.name)&&ossos(c).length).map(c=>{const r=[c];while(ossos(r.at(-1)).length)r.push(ossos(r.at(-1))[0]);return r.slice(-4)}).filter(c=>c.length===4);
+ const l=ossos(h).filter(c=>!/weapon/i.test(c.name)&&ossos(c).length).map(c=>{const r=[c];while(ossos(r.at(-1)).length)r.push(ossos(r.at(-1))[0]);
+  // CS FBI: o osso "meta" fica dentro da palma e não é junta do dedo; sem ele, indicador e médio ficam sem ponta, que é criada aqui
+  if(/meta/i.test(r[0].name)){r.shift();if(r.length===3){const a=p([r[1]]),b=p([r[2]]),ponta=new THREE.Bone();ponta.position.copy(r[2].worldToLocal(b.clone().add(b.clone().sub(a).multiplyScalar(.85))));r[2].add(ponta);r.push(ponta)}}
+  return r.slice(-4)}).filter(c=>c.length===4);
  if(l.length<4)return null;l.sort((a,b)=>p(a).distanceTo(w)-p(b).distanceTo(w));const t=l.shift(),tp=p(t);l.sort((a,b)=>p(a).distanceTo(tp)-p(b).distanceTo(tp));return[t,...l]}
 // orientação da palma: pulso -> dedo médio, e do mínimo -> indicador
 function palma(h,d){const p=o=>o.getWorldPosition(V()),x=p(d[2][0]).sub(p(h)).normalize(),y=p(d[1][0]).sub(p(d.at(-1)[0]));y.addScaledVector(x,-y.dot(x)).normalize();
@@ -72,12 +75,14 @@ export function bracos(molde){
    // se o braço não alcança a arma, o ombro avança
    const S=b.getWorldPosition(V()),E=a.getWorldPosition(V()),max=(S.distanceTo(E)+E.distanceTo(mao.getWorldPosition(V())))*.97,sobra=S.distanceTo(alvo)-max;
    if(sobra>0){S.lerp(alvo,sobra/(sobra+max));b.position.copy(b.parent.worldToLocal(S))}
+   // mão um pouco maior, para fechar melhor na arma (as da animação original são maiores)
+   mao.scale.setScalar(1.2);
    ik(b,a,mao,alvo,V().set(i?.7:-.7,-1,.2).applyQuaternion(cam.quaternion));
    const da=A.dedos[i],dc=D[i];if(!da||!dc)return;mao.updateWorldMatrix(true,false);h.updateWorldMatrix(true,false);
    const r=palma(h,da).multiply(palma(mao,dc).invert()).multiply(mao.getWorldQuaternion(Q()));
    mao.quaternion.copy(mao.parent.getWorldQuaternion(Q()).invert().multiply(r));
-   // os dedos só são recalculados na recarga; no resto do tempo a pose é reaproveitada
-   const chave=A.vm.id+':'+i,mexe=A.acts.recarga.isRunning(),salva=poses.get(chave);
+   // os dedos só são recalculados no tiro e na recarga; no resto do tempo a pose é reaproveitada
+   const chave=A.vm.id+':'+i,mexe=A.acts.recarga.isRunning()||A.acts.fogo.isRunning(),salva=poses.get(chave);
    if(salva&&!mexe){juntas[i].forEach((o,k)=>o.quaternion.copy(salva[k]));return}
    dc.forEach((c,j)=>{const w=da[Math.min(j,da.length-1)];for(let k=0;k<3;k++)mirar(c[k],c[k+1],w[k+1].getWorldPosition(V()).sub(w[k].getWorldPosition(V())))});
    if(mexe)poses.delete(chave);else poses.set(chave,juntas[i].map(o=>o.quaternion.clone()))})}}
