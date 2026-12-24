@@ -360,7 +360,7 @@ let falhas=0;const laco=t=>{if(assando||!quadro(t,!play?30:cfg.fps))return;if(!p
  if(touch){botoes(E[4]>0&&ph==2,ammo<ARMAS[qual].mag&&rl<=0);const off=!(E[4]>0&&fisica?.perto(E[0],E[2]));botaoE.classList.toggle('off',off);if(off)arrasta=0}
  if(t-hud>120){hud=t;
  if(ph==3){const rank=[0,...vivos].map(i=>[name(i),E[i*8+5]]).sort((a,b)=>b[1]-a[1]);end+=.13;$('mid').textContent='';if(end>10)podio.mostra(rank)}
- else {end=0;podio.some();$('mid').textContent=ph==1?Math.ceil(tm):E[4]<=0?'Você quebrou!':caido[0]?'Caído! Aperte PULAR':''}
+ else {end=0;podio.some();const txt=String(ph==1?Math.ceil(tm):E[4]<=0?'Você quebrou!':caido[0]?'Caído! Aperte PULAR':''),el=$('mid');if(el.textContent!==txt)el.textContent=txt}
  }
  vm.visible=E[4]>0&&!caido[0]&&lente<.98&&!atras&&!X.voando;
  corpos.forEach((c,i)=>{c.g.visible=i===meu%3&&E[4]>0&&pitch<-.45&&!atras;if(!c.g.visible)return;c.g.position.set(E[0]+Math.sin(yaw)*.12,camY,E[2]+Math.cos(yaw)*.12);c.g.rotation.y=yaw;c.andar(bob*1.6,Math.min(1,speed/2))});

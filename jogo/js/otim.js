@@ -5,7 +5,7 @@ import * as THREE from 'three';
 export const ajuste={nivel:0}; // 0 a 2: sobe quando o aparelho não acompanha
 export const contagem={v:0,t:0,tri:0};
 export const janela={x:1,y:1}; // parte central da tela que aparece (1 = tudo; menor = luneta)
-const CEL=3,ALT=2,REG=12,AREA=.3,LARG=384,PERTO=.05;
+const CEL=3,ALT=2,REG=12,AREA=.3,LARG=256,PERTO=.05;
 const semCorte=new URLSearchParams(location.search).has('semcorte');
 const blocos=[],fontes=[];
 let ocl=null,oclCaixa=null;
@@ -60,7 +60,7 @@ function triangulo(x0,y0,w0,x1,y1,w1,x2,y2,w2){
 
 function paredes(cam){
  prof.fill(0);const n=oclCaixa.length/4,cx=cam.position.x,cy=cam.position.y,cz=cam.position.z;let feitos=0;
- for(let i=0;i<n&&feitos<4000;i++){const x=oclCaixa[i*4],y=oclCaixa[i*4+1],z=oclCaixa[i*4+2],area=oclCaixa[i*4+3];
+ for(let i=0;i<n&&feitos<1500;i++){const x=oclCaixa[i*4],y=oclCaixa[i*4+1],z=oclCaixa[i*4+2],area=oclCaixa[i*4+3];
   const d=(x-cx)**2+(y-cy)**2+(z-cz)**2;if(area<d*.0008)continue; // pequena demais na tela
   const r=Math.sqrt(area)*1.6,w=M[3]*x+M[7]*y+M[11]*z+M[15];if(w<-r)continue;
   const sx=M[0]*x+M[4]*y+M[8]*z+M[12],sy=M[1]*x+M[5]*y+M[9]*z+M[13],m=w+r*2.5;if(sx>m||sx<-m||sy>m||sy<-m)continue;
@@ -91,8 +91,13 @@ export function aparece(c){
  for(let y=d;y<=e;y++)for(let q=y*W+a,f=y*W+b;q<=f;q++)if(prof[q]<=perto)return true;
  return false}
 
+const antes=new Float64Array(20).fill(NaN);
 export function visiveis(R,cam,tudo){
- cam.updateMatrixWorld();mat.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);campo.setFromProjectionMatrix(mat,cam.coordinateSystem);
+ cam.updateMatrixWorld();mat.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
+ // mapa parado: se a câmera não mudou, o corte do quadro anterior continua valendo
+ let igual=true;for(let i=0;i<20;i++){const v=i<16?mat.elements[i]:i===16?janela.x:i===17?janela.y:i===18?+!!tudo:cam.aspect;if(!(Math.abs(v-antes[i])<1e-5)){igual=false;antes[i]=v}}
+ if(igual)return;
+ campo.setFromProjectionMatrix(mat,cam.coordinateSystem);
  const h=Math.max(64,Math.min(512,Math.round(LARG/cam.aspect)));if(h!==H){H=h;prof=new Float32Array(W*H);tmp=new Float32Array(W*H)}
  if(!semCorte&&!tudo)paredes(cam);else prof.fill(0);
  contagem.v=contagem.tri=0;

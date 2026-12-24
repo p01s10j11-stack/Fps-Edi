@@ -25,4 +25,6 @@ export function criarCinema(R,scene,cam){
   const post=new THREE.PostProcessing(R);post.outputNode=vec4(cor,1);return post}
  return{giro,zoom,tempo,dano,render(nivel,filtro){
   if(!nivel)return R.render(scene,cam); // nada a fazer: desenha direto, mais rápido
+  // sem movimento o borrão é invisível: usa o passe de 1 amostra em vez de 4 ou 8
+  if(nivel>=3&&Math.abs(giro.value.x)+Math.abs(giro.value.y)+Math.abs(zoom.value)<.002)nivel=2;
   const k=nivel*10+filtro;let p=prontos.get(k);if(!p)prontos.set(k,p=montar(nivel,filtro));p.render()}}}
