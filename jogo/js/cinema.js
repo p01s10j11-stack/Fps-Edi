@@ -10,7 +10,7 @@ export function criarCinema(R,scene,cam){
   const amostras=nivel>=4?8:nivel===3?4:1;let cor;
   if(amostras>1){
    // o centro fica nítido: o borrão radial só cresce nas bordas
-   const rastro=giro.add(centro.mul(zoom).mul(dot(centro,centro).mul(2)));
+   const rastro=giro.add(centro.mul(zoom).mul(dot(centro,centro).mul(4)));
    cor=vec3(0);for(let i=0;i<amostras;i++)cor=cor.add(tex.uv(uv().add(rastro.mul(i/(amostras-1)-.5))).rgb);
    cor=cor.div(amostras)}
   else cor=tex.uv(uv()).rgb;
@@ -24,5 +24,5 @@ export function criarCinema(R,scene,cam){
    cor=cor.mul(grao.mul(.05).add(1))}
   const post=new THREE.PostProcessing(R);post.outputNode=vec4(cor,1);return post}
  return{giro,zoom,tempo,dano,render(nivel,filtro){
-  if(!nivel&&filtro===1)return R.render(scene,cam); // nada a fazer: desenha direto, mais rápido
+  if(!nivel)return R.render(scene,cam); // nada a fazer: desenha direto, mais rápido
   const k=nivel*10+filtro;let p=prontos.get(k);if(!p)prontos.set(k,p=montar(nivel,filtro));p.render()}}}

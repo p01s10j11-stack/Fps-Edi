@@ -10,8 +10,9 @@ export function criarFisica(scene,parede){
  const W=x=>x.getWorldPosition(V());
  const base=(P)=>{const x=V().set(P[30]-P[27],P[31]-P[28],P[32]-P[29]).normalize(),y=V().set(P[3]-P[0],P[4]-P[1],P[5]-P[2]).normalize();x.addScaledVector(y,-x.dot(y)).normalize();return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,V().crossVectors(x,y)))};
  function remover(c){scene.remove(c.g);const i=corpos.indexOf(c);if(i>=0)corpos.splice(i,1);if(pego?.c===c)pego=null}
- function chutar(c,dx,dz,forca){const f=.012*forca;for(let i=0;i<N;i++){const k=i*3,m=i<3?1.2:i>10?.6:1;c.A[k]-=dx*f*m;c.A[k+2]-=dz*f*m;c.A[k+1]-=f*.45*m;if(i===11||i===12){c.A[k]-=dx*.012;c.A[k+2]-=dz*.012}if(i<2)c.A[k+1]+=.006}c.quieto=0}
- function morrer(fonte,dx,dz,semCabeca,forca=1.5){
+ // empurra com força só perto da altura atingida (alt, acima dos pés); o resto do corpo cai junto
+ function chutar(c,dx,dz,forca,alt=.5){const pe=Math.min(c.P[40],c.P[43]);for(let i=0;i<N;i++){const k=i*3,w=Math.exp(-(((c.P[k+1]-pe-alt)/.14)**2)),f=forca*(.003+.018*w);c.A[k]-=dx*f;c.A[k+2]-=dz*f;c.A[k+1]-=f*.15*w}c.quieto=0}
+ function morrer(fonte,dx,dz,semCabeca,forca=1.5,alt){
   const g=clone(fonte);g.visible=true;g.traverse(m=>{if(/^arma\d/.test(m.name))m.visible=false;if(m.isMesh)m.frustumCulled=false});scene.add(g);g.updateMatrixWorld(true);const um=g.updateMatrixWorld;g.updateMatrixWorld=f=>{if(g.visible)um.call(g,f)};
   const bra=[/L_UpperArm|arm_upper_L_\d/i,/R_UpperArm|arm_upper_R_\d/i].map(r=>acha(g,r)),ante=[/L_Forearm|arm_lower_L_\d/i,/R_Forearm|arm_lower_R_\d/i].map(r=>acha(g,r)),mao=[/L_Hand|^hand_L/i,/R_Hand|^hand_R/i].map(r=>acha(g,r)),
    coxa=[/L_Thigh|leg_upper_L/i,/R_Thigh|leg_upper_R/i].map(r=>acha(g,r)),can=[/L_Calf|leg_lower_L/i,/R_Calf|leg_lower_R/i].map(r=>acha(g,r)),pe=can.map(c=>c&&(c.children.find(x=>/foot|ankle/i.test(x.name))||c.children.find(x=>x.isBone))),cab=acha(g,/head/i);
@@ -26,7 +27,7 @@ export function criarFisica(scene,parede){
   const c={g,P,A,chao,U:new Float32Array(N*2),liga,bacia,idade:0,quieto:0,q:0,cab,B0:base(P).invert(),Q0:bacia.getWorldQuaternion(Q()),off:W(bacia).sub(pts[0]),
    seg:[[espinha,cab,0,1],[pesc,cab,1,2],[bra[0],ante[0],3,5],[ante[0],mao[0],5,7],[bra[1],ante[1],4,6],[ante[1],mao[1],6,8],[coxa[0],can[0],9,11],[can[0],pe[0],11,13],[coxa[1],can[1],10,12],[can[1],pe[1],12,14]].filter(s=>s[0])};
   if(semCabeca)cab.scale.setScalar(.001);
-  corpos.push(c);chutar(c,dx,dz,forca);if(corpos.length>8)remover(corpos[0]);return c}
+  corpos.push(c);chutar(c,dx,dz,forca,alt);if(corpos.length>8)remover(corpos[0]);return c}
  function passoFixo(c,h){const{P,A,chao,liga}=c;c.q++;
   for(let i=0;i<N;i++){const k=i*3;
    for(let e=0;e<3;e++){const v=(P[k+e]-A[k+e])*.985;A[k+e]=P[k+e];P[k+e]+=v}P[k+1]-=9*h*h}

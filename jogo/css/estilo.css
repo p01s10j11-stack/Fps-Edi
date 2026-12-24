@@ -146,3 +146,5 @@ body,button,select,input{font-family:Chakra,system-ui,sans-serif;font-synthesis:
 #zm i{position:absolute;left:0;right:0;bottom:0;background:#9dbb97;border-radius:15px;pointer-events:none}#zm b{position:absolute;left:38px;top:0;font-size:14px;pointer-events:none}
 @media(pointer:coarse){body>canvas{filter:saturate(.72) contrast(1.1)}}
 #upd{padding:10px 18px;border-radius:8px;background:#2c3b2d;color:var(--t)}
+#tiros{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);color:#fff;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000;pointer-events:none}
+#x::after{content:"";position:absolute;width:3px;height:3px;left:-1.5px;top:-1.5px;border-radius:50%;background:#7dff9a;box-shadow:0 0 2px #000}#x.alvo::after{background:#ff4a3d}

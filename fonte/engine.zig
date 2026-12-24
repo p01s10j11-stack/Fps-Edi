@@ -17,6 +17,9 @@ export fn weapon(a: f32, b: f32, c: f32, d: f32) void { mag = a; fcool = b; fdmg
 var away: [8]f32 = @splat(0);
 var vel: [2]f32 = .{0,0};
 var vy: [8]f32 = @splat(0);
+var fallen: u32 = 0;
+export fn down(mask: u32) void { fallen = mask; }
+var mun: [8]u8 = @splat(15);
 var npc: u32 = 0; // bit i: a entidade i é um NPC simulado neste aparelho (só o host)
 export fn sim(mask: u32) void { npc = mask; }
 var H: [17]f32 = @splat(0); // tiros de NPC no quadro: total, depois pares (atirou, levou)
@@ -40,14 +43,21 @@ fn bk(v: f32) usize { return @intFromFloat(m.clamp((v + 80) / 4, 0, BN - 1)); }
 fn build() void {
   var count: [BN*BN]u32 = @splat(0);
   for (0..n/9) |t| for (bk(lo[t][2])..bk(hi[t][2])+1) |z| for (bk(lo[t][0])..bk(hi[t][0])+1) |x| { count[z*BN+x] += 1; };
-  bstart[0] = 0; for (0..BN*BN) |c| { bstart[c+1] = bstart[c] + count[c]; count[c] = 0; }
+  bstart[0] = 0; for (0..BN*BN) |c| { bstart[c+1] = @min(@as(u32, blist.len), bstart[c] + count[c]); count[c] = 0; }
   for (0..n/9) |t| for (bk(lo[t][2])..bk(hi[t][2])+1) |z| for (bk(lo[t][0])..bk(hi[t][0])+1) |x| {
-    const c = z*BN+x; const at = bstart[c] + count[c]; if (at < blist.len) blist[at] = @intCast(t); count[c] += 1; };
+    const c = z*BN+x; const at = bstart[c] + count[c]; if (at < bstart[c+1]) blist[at] = @intCast(t); count[c] += 1; };
 }
 fn ray(o: V, d: V, max: f32) f32 {
   var best = max; mark +%= 1;
   const end = o + d * @as(V, @splat(max)); const mn = @min(o, end); const mx = @max(o, end);
   for (bk(mn[2])..bk(mx[2])+1) |gz| for (bk(mn[0])..bk(mx[0])+1) |gx| {
+    // pula células que o raio não atravessa (as da borda guardam o que está fora do mapa)
+    if (gx > 0 and gz > 0 and gx < BN-1 and gz < BN-1) {
+      const x0 = @as(f32, @floatFromInt(gx)) * 4 - 80; const z0 = @as(f32, @floatFromInt(gz)) * 4 - 80;
+      const s0 = d[2]*(x0-o[0]) - d[0]*(z0-o[2]); const s1 = d[2]*(x0+4-o[0]) - d[0]*(z0-o[2]);
+      const s2 = d[2]*(x0-o[0]) - d[0]*(z0+4-o[2]); const s3 = d[2]*(x0+4-o[0]) - d[0]*(z0+4-o[2]);
+      if (@min(@min(s0,s1),@min(s2,s3)) > 0.001 or @max(@max(s0,s1),@max(s2,s3)) < -0.001) continue;
+    }
     const c = gz*BN+gx;
     for (blist[bstart[c]..bstart[c+1]]) |t| {
       if (stamp[t] == mark) continue; stamp[t] = mark;
@@ -119,7 +129,7 @@ export fn load(count: usize) void {
 }
 fn spawn(i: usize, s: usize) void {
   const e = E[i*8..][0..8]; e[0] = S[s*3]; e[1] = S[s*3+1]; e[2] = S[s*3+2];
-  safe[i] = .{e[0],e[1],e[2]}; e[3] = m.atan2(e[0], e[2]); e[4] = 100; e[6] = 0; e[7] = 0; vy[i] = 0;
+  safe[i] = .{e[0],e[1],e[2]}; e[3] = m.atan2(e[0], e[2]); e[4] = 100; mun[i] = 15; e[6] = 0; e[7] = 0; vy[i] = 0;
 }
 export fn start() void {
   goal = @splat(0); think = @splat(0); for (&trail) |*t| @memset(t, 0);
@@ -188,6 +198,7 @@ export fn step(dt: f32, fwd: f32, side: f32, yaw: f32, pitch: f32, fire: u32, ju
       }
       continue;
     }
+    if ((fallen >> @intCast(i)) & 1 != 0) { cool[i] = @max(cool[i], 0.8); e[7] = 0; continue; }
     var near: usize = i; var nd: f32 = 1e9;
     for (0..8) |j| { if (j == i or E[j*8+4] <= 0) continue; const v = pos(j,0) - pos(i,0); const d = dot(v,v); if (d < nd) { nd = d; near = j; } }
     var see = false; var gap: f32 = 0;
@@ -204,11 +215,12 @@ export fn step(dt: f32, fwd: f32, side: f32, yaw: f32, pitch: f32, fire: u32, ju
         for (0..4) |d| { if (link[at] & (@as(u8,1) << @intCast(d)) != 0 and trail[i][nb(at,d)] < trail[i][at]) { at = nb(at,d); break; } }
       }
       const dx = cx(at) - e[0]; const dz = cz(at) - e[2]; const l = @sqrt(dx*dx+dz*dz);
-      if (l > 0.05) { if (!see) e[3] = m.atan2(-dx,-dz); move(i, dx/l*2.0*dt, dz/l*2.0*dt, false, dt); }
+      if (l > 0.05) { if (!see) e[3] = m.atan2(-dx,-dz); const sp: f32 = if (gap > 12) 3.2 else 1.7; // mesmas do jogador: andar e correr
+      move(i, dx/l*sp*dt, dz/l*sp*dt, false, dt); }
     } else move(i,0,0,false,dt);
     if (see and cool[i] <= 0) {
-      cool[i] = 0.5 + rnd()*0.5; e[7] = 0.5; // e[7] > .45: está atirando
-      if (rnd() < 0.35) { const at = @as(usize, @intFromFloat(H[0])); H[1+at*2] = @floatFromInt(i); H[2+at*2] = @floatFromInt(near); H[0] += 1; }
+      cool[i] = 0.35 + rnd()*0.35; e[7] = 0.5; mun[i] -= 1; if (mun[i] == 0) { mun[i] = 15; cool[i] = 1.5; } // pente e recarga da pistola // e[7] > .45: está atirando
+      if (rnd() < 0.4 - @min(gap, 30) * 0.01) { const at = @as(usize, @intFromFloat(H[0])); H[1+at*2] = @floatFromInt(i); H[2+at*2] = @floatFromInt(near); H[0] += 1; }
     }
   }
 }
