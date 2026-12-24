@@ -73,7 +73,7 @@ function alcancar(braco,ante,mao,alvo,polo){
  mirar(braco,ante,cot.clone().sub(S));mirar(ante,mao,S.addScaledVector(dir,d).sub(cot))}
 // grava as animações dos braços (uma vez por personagem+arma); no jogo o custo é só o do mixer
 function gravar(g,O,rest,w,M,centro){
- const bones=[...O.braco,...O.ante],clips={},grip=v().fromArray(PEGADA[w]);
+ const bones=[...O.braco,...O.ante],clips={},grip=v().fromArray(PEGADA[ARMAS[w].c]);
  for(const k of['parado','andar','fogo','recarga']){const{dur,f}=M[k],T=[],Q=bones.map(()=>[]),G=[];
   f.forEach(([r,l],n)=>{T.push(dur*n/(f.length-1));bones.forEach((o,i)=>o.quaternion.copy(rest[i]));
    const tr=r.clone().sub(M.base).add(grip),tl=l.clone().sub(M.base).add(grip);
@@ -82,7 +82,12 @@ function gravar(g,O,rest,w,M,centro){
    tr.add(centro).sub(M.base).toArray(G,n*3)});
   clips[k]=new THREE.AnimationClip(k,dur,[...bones.map((o,i)=>new THREE.QuaternionKeyframeTrack(o.name+'.quaternion',T,Q[i])),new THREE.VectorKeyframeTrack('arma'+w+'.position',T,G)])}
  bones.forEach((o,i)=>o.quaternion.copy(rest[i]));return clips}
-const cache=new Map();
+const cache=new Map(),bracos=new Map();
+// mesma animação de braços em outra arma: só a posição da arma muda
+function trocarArma(base,w,M,centro){const grip=v().fromArray(PEGADA[ARMAS[w].c]),out={};
+ for(const[k,c]of Object.entries(base.clips)){const G=[];M[k].f.forEach(([r],n)=>r.clone().sub(M.base).add(grip).add(centro).sub(M.base).toArray(G,n*3));
+  out[k]=new THREE.AnimationClip(k,c.duration,[...c.tracks.slice(0,-1),new THREE.VectorKeyframeTrack('arma'+w+'.position',c.tracks.at(-1).times,G)])}
+ return out}
 // cópia do personagem segurando as três armas, com braços animados e pernas que andam
 export function personagem(molde,id,fuzis,dados,recargas){
  const g=new THREE.Group(),m=clone(molde);g.add(m);g.updateMatrixWorld(true);
@@ -92,7 +97,8 @@ export function personagem(molde,id,fuzis,dados,recargas){
  const rest=[...O.braco,...O.ante].map(o=>o.quaternion.clone());
  const armas=fuzis.map((f,w)=>{const a=f.g.clone();a.name='arma'+w;a.visible=false;g.add(a);return a});
  const coxas=O.coxa.filter(Boolean),r0=coxas.map(o=>o.quaternion.clone()),eixo=coxas.map(o=>v().set(1,0,0).applyQuaternion(o.parent.getWorldQuaternion(q()).invert()));
- const acoes=fuzis.map((f,w)=>{const k=id+':'+w;if(!cache.has(k))cache.set(k,gravar(g,O,rest,w,dados[w],f.c));return cache.get(k)});
+ const acoes=fuzis.map((f,w)=>{const k=id+':'+w;if(!cache.has(k)){const b=id+':'+ARMAS[w].arq+ARMAS[w].c,pronto=bracos.get(b);
+   if(pronto)cache.set(k,trocarArma(pronto,w,dados[w],f.c));else{const clips=gravar(g,O,rest,w,dados[w],f.c);bracos.set(b,{clips});cache.set(k,clips)}}return cache.get(k)});
  const mixer=new THREE.AnimationMixer(g),A=acoes.map(c=>Object.fromEntries(Object.entries(c).map(([k,c])=>[k,mixer.clipAction(c)])));
  for(const a of A){a.fogo.setLoop(THREE.LoopOnce);a.recarga.setLoop(THREE.LoopOnce)}
  let arma=-1,atual=null,rl=0,atira=0;

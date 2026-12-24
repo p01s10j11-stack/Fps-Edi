@@ -26,3 +26,4 @@ export function criarAmbiente(scene){
   dentro+=(alvo-dentro)*Math.min(1,dt*3);const vento=(1-dentro)*1.6;
   for(let i=0;i<N*3;i+=3){a[i]+=dt*(vento+.03);a[i+1]-=dt*.05;for(let k=0;k<3;k++){const c=cam.position.getComponent(k);a[i+k]=c+((a[i+k]-c+3)%6+6)%6-3}}
   g.attributes.position.needsUpdate=true;m.color.setHex(dentro>.5?0xffc98a:0xdfefff);return dentro}}
+function el(css,pai=document.body){const e=document.createElement('div');e.style.cssText=css;pai.append(e);return e}

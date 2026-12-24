@@ -1,6 +1,7 @@
 // granada com arco previsto, faca, modos pessoais e desafios do dia
 import * as THREE from 'three';
 import {icone} from './menu.js';
+import {mudarModo} from './net.js';
 export function criarArsenal(scene,S,explodir,facada){
  const $=i=>document.getElementById(i),dia=Math.floor(Date.now()/864e5);
  const LISTA=[['abates','Elimine 10 oponentes',10],['cabeca','Acerte 8 tiros na cabeça',8],['granada','2 eliminações com granada',2],['faca','2 eliminações com faca',2],['longe','Elimine a mais de 15 m',1],['serie','Faça 5 eliminações seguidas',5]];
@@ -9,7 +10,7 @@ export function criarArsenal(scene,S,explodir,facada){
  let modo=0;try{modo=+localStorage.getItem('modo')||0}catch{}
  const painel=document.querySelector('.painel.op');
  painel.insertAdjacentHTML('beforeend','<label>Modo pessoal<select id="modo"><option value="0">Livre</option><option value="1">Corrida de armas</option><option value="2">Só pistola</option><option value="3">Só sniper</option></select></label><small id="desaf" style="white-space:pre-line"></small><small>G (segurar e soltar): granada · Q: faca</small>');
- $('modo').value=modo;$('modo').onchange=e=>{modo=+e.target.value;try{localStorage.setItem('modo',modo)}catch{}};
+ $('modo').value=modo;$('modo').onchange=e=>{modo=+e.target.value;mudarModo(modo);try{localStorage.setItem('modo',modo)}catch{}};
  const info=document.createElement('div');info.id='ainfo';info.style.cssText='position:fixed;left:50%;bottom:32px;transform:translateX(-50%);color:#fff;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap';document.body.append(info);
  const nota=(m,cor='#8cf')=>{const e=document.createElement('div');e.textContent=m;e.style.cssText=`position:fixed;left:50%;top:30%;translate:-50%;color:${cor};font:700 20px system-ui,sans-serif;text-shadow:0 1px 4px #000;pointer-events:none`;document.body.append(e);e.animate([{opacity:1},{opacity:1,offset:.7},{opacity:0}],1800).onfinish=()=>e.remove()};
  const lista=()=>$('desaf').textContent='Desafios de hoje\n'+DIA.map(([k,t,n])=>`${(feito[k]||0)>=n?'✔':'•'} ${t} (${Math.min(n,feito[k]||0)}/${n})`).join('\n');lista();

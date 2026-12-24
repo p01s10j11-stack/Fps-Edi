@@ -93,4 +93,6 @@ export function conectar(cb){
  return{get host(){return!!local}}}
 
 // armas do NPC: mesma conta em todos os aparelhos (9 armas no jogo)
-export function trioNpc(g,mortes,abates){const m=+localStorage.getItem('modo');if(m)return[m===2?0:m===3?2:(abates|0)%3];let s=g*7919+mortes*104729+13;const l=[0,1,2,3,4,5,6,7,8],r=[];for(let k=0;k<3;k++){s=(s*9301+49297)%233280;r.push(l.splice(Math.floor(s/233280*l.length),1)[0])}return r}
+let modoNpc=0;try{modoNpc=+localStorage.getItem('modo')||0}catch{}
+export const mudarModo=m=>modoNpc=m;
+export function trioNpc(g,mortes,abates){const m=modoNpc;if(m)return[m===2?0:m===3?2:(abates|0)%3];let s=g*7919+mortes*104729+13;const l=[0,1,2,3,4,5,6,7,8],r=[];for(let k=0;k<3;k++){s=(s*9301+49297)%233280;r.push(l.splice(Math.floor(s/233280*l.length),1)[0])}return r}

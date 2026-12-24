@@ -1,5 +1,5 @@
 // modelos e sons vêm de um único assets.zip, guardado no aparelho e aberto na carga
-const NOME='arena-v12',original=window.fetch.bind(window),URL_ZIP=new URL('assets.zip',location.href).href;
+const NOME='arena-v14',original=window.fetch.bind(window),URL_ZIP=new URL('assets.zip',location.href).href;
 async function baixar(){
  let cofre=null;try{cofre=await caches.open(NOME);const s=await cofre.match(URL_ZIP,{ignoreSearch:true,ignoreVary:true});if(s)return await s.blob()}catch(e){console.warn(e)}
  const r=await original(URL_ZIP);if(!r.ok)throw Error('assets.zip '+r.status);
@@ -17,7 +17,9 @@ export async function extrair(blob,e){
  const h=new DataView(await blob.slice(e.pos,e.pos+30).arrayBuffer()),ini=e.pos+30+h.getUint16(26,true)+h.getUint16(28,true),parte=blob.slice(ini,ini+e.n);
  return e.metodo?new Response(parte.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob():parte}
 let pacote=null;
-const abrir=()=>pacote??=baixar().then(async b=>({b,m:await indice(b)})).catch(e=>{pacote=null;throw e});
+// pacote salvo com defeito: apaga só ele e baixa de novo, uma vez
+const ler=async()=>{const b=await baixar();return{b,m:await indice(b)}};
+const abrir=()=>pacote??=ler().catch(async()=>{await(await caches.open(NOME)).delete(URL_ZIP,{ignoreSearch:true,ignoreVary:true});return ler()}).catch(e=>{pacote=null;throw e});
 window.fetch=async(u,o)=>{const achou=new URL(u?.url??u,location.href).pathname.match(/\/((?:modelos|sons)\/[^/]+)$/);
  if(!achou)return original(u,o);
  const{b,m}=await abrir(),e=m.get(decodeURIComponent(achou[1]));if(!e)return original(u,o);

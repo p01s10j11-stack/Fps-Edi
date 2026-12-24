@@ -1,5 +1,5 @@
 // tudo fica no aparelho; o servidor só é consultado para o que falta ou pelo botão Atualizar
-const NOME='arena-v12',CDN='https://cdn.jsdelivr.net/npm/',T=CDN+'three@0.170.0/';
+const NOME='arena-v14',CDN='https://cdn.jsdelivr.net/npm/',T=CDN+'three@0.170.0/';
 const EXTRAS=[T+'build/three.webgpu.js',T+'examples/jsm/loaders/GLTFLoader.js',T+'examples/jsm/utils/BufferGeometryUtils.js',T+'examples/jsm/utils/SkeletonUtils.js',T+'examples/jsm/libs/meshopt_decoder.module.js',CDN+'peerjs@1.5.4/+esm'];
 const base=p=>new URL(p,registration.scope).href,PESADO=/\.(glb|webp|bin|bake|wasm|woff2|mp3|zip)$/;
 self.oninstall=()=>self.skipWaiting();
