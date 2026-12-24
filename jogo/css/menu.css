@@ -16,3 +16,19 @@
 #menu.novo footer{grid-area:pe;font-size:12px;color:var(--f)}
 @media(max-width:640px){#menu.novo{grid-template:"topo" auto "abas" auto "corpo" 1fr/100%;gap:10px;padding:14px}#menu.novo footer{display:none}#menu.novo .abas{flex-direction:row;overflow-x:auto}#menu.novo .abas button{flex-direction:column;gap:2px;font-size:11px;border:0;border-bottom:3px solid transparent;padding:6px 10px}#menu.novo .abas button.on{border-bottom-color:var(--gema)}}
 @media(max-height:520px){#menu.novo{padding-block:8px;gap:6px 16px;grid-template-columns:180px minmax(0,560px)}#menu.novo h1{font-size:28px}#menu.novo header img{width:40px}#menu.novo header p{display:none}#menu.novo .abas button{padding:6px 10px}#menu.novo #b{min-height:44px;font-size:28px;padding:4px}#menu.novo main{padding:10px 14px}#menu.novo section{gap:8px}}
+/* cards */
+#menu.novo main{background:none;border:0;padding:0 4px 0 0}#menu.novo h2{border-bottom:2px solid #f4ead233;padding-bottom:8px}
+#menu.novo .card{display:flex;flex-direction:column;gap:10px;background:linear-gradient(160deg,#2a3b2d,#202e23);border:1px solid #9dbb9740;border-radius:16px 16px 16px 4px;padding:14px 16px;min-width:0}
+#menu.novo h3{display:flex;align-items:center;gap:8px;font:500 21px/1 Teko,system-ui,sans-serif;color:var(--casca)}#menu.novo h3 svg,#menu.novo dl svg{color:var(--gema)}
+#menu.novo .grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;align-items:start}
+#menu.novo .modos{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
+#menu.novo .modos button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;font-size:13px;background:#18211a;color:var(--t);border:1px solid #47604a;border-radius:12px}
+#menu.novo .modos button.on{border-color:var(--gema);color:var(--casca);box-shadow:inset 0 -3px var(--gema)}
+#menu.novo #b{border-radius:14px;clip-path:none}#menu.novo .linha button,#menu.novo #nick{border-radius:10px}
+#menu.novo progress{width:100%;height:8px;accent-color:var(--gema)}#menu.novo dl div{border-radius:16px}
+#menu.novo .abas button{border-radius:0 12px 12px 0}
+#menu.novo .painel,#menu.novo #paineis{display:block;width:100%}
+/* a tela inicial inteira rola (dedo, roda do mouse ou teclado) */
+#menu.novo{overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;grid-template-rows:auto auto 1fr;align-content:start}
+#menu.novo main,#menu.novo .abas{overflow:visible;min-height:auto}#menu.novo main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+@media(max-width:640px){#menu.novo{grid-template-rows:auto auto auto}#menu.novo .abas{overflow-x:auto}}
