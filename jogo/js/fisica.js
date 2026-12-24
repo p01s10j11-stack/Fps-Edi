@@ -30,15 +30,15 @@ export function criarFisica(scene,parede){
   corpos.push(c);chutar(c,dx,dz,forca,alt);if(corpos.length>8)remover(corpos.reduce((a,b)=>b.idade>a.idade?b:a));return c}
  function passoFixo(c,h){const{P,A,chao,liga}=c;c.q++;
   for(let i=0;i<N;i++){const k=i*3;
-   for(let e=0;e<3;e++){const v=(P[k+e]-A[k+e])*.985;A[k+e]=P[k+e];P[k+e]+=v}P[k+1]-=9*h*h}
+   for(let e=0;e<3;e++){const v=(P[k+e]-A[k+e])*.975;A[k+e]=P[k+e];P[k+e]+=v}P[k+1]-=13*h*h}
   if(pego?.c===c){const k=pego.i*3;P[k]+=(pego.x-P[k])*.35;P[k+1]+=(pego.y-P[k+1])*.35;P[k+2]+=(pego.z-P[k+2])*.35}
-  for(let it=0;it<3;it++)for(let j=0;j<liga.length;j+=4){const x=liga[j]*3,y=liga[j+1]*3,dx=P[y]-P[x],dy=P[y+1]-P[x+1],dz=P[y+2]-P[x+2],l=Math.hypot(dx,dy,dz)||1e-6;
+  for(let it=0;it<6;it++)for(let j=0;j<liga.length;j+=4){const x=liga[j]*3,y=liga[j+1]*3,dx=P[y]-P[x],dy=P[y+1]-P[x+1],dz=P[y+2]-P[x+2],l=Math.hypot(dx,dy,dz)||1e-6;
    if(liga[j+3]&&l>=liga[j+2])continue;const f=(l-liga[j+2])/l*.5;P[x]+=dx*f;P[x+1]+=dy*f;P[x+2]+=dz*f;P[y]-=dx*f;P[y+1]-=dy*f;P[y+2]-=dz*f}
   let mov=0;
   for(let i=0;i<N;i++){const k=i*3,mx=P[k]-A[k],mz=P[k+2]-A[k+2],m=Math.hypot(mx,mz);
    if(m>.02&&(i<3||i===7||i===8||i>12)&&parede){o.set(A[k],A[k+1]+.02,A[k+2]);d.set(mx/m,0,mz/m);if(parede(o,d,m+R)<m+R){P[k]=A[k];P[k+2]=A[k+2]}}
    // chão: recalcula em rodízio (economiza CPU)
-   const u=c.U;if(parede&&(chao[i]<-900||Math.abs(P[k]-u[i*2])+Math.abs(P[k+2]-u[i*2+1])>.15)){u[i*2]=P[k];u[i*2+1]=P[k+2];o.set(P[k],P[k+1]+.25,P[k+2]);const t=parede(o,BAIXO,1.5);chao[i]=t<1.5?o.y-t:-1e3}
+   const u=c.U;if(parede&&(chao[i]<-900||Math.abs(P[k]-u[i*2])+Math.abs(P[k+2]-u[i*2+1])>.05)){u[i*2]=P[k];u[i*2+1]=P[k+2];o.set(P[k],P[k+1]+.25,P[k+2]);const t=parede(o,BAIXO,1.5);chao[i]=t<1.5?o.y-t:-1e3}
    const min=chao[i]+R;if(P[k+1]<min){P[k+1]=min;A[k]+=(P[k]-A[k])*.3;A[k+2]+=(P[k+2]-A[k+2])*.3}
    mov+=Math.abs(P[k]-A[k])+Math.abs(P[k+1]-A[k+1])+Math.abs(P[k+2]-A[k+2])}
   c.quieto=mov<.012&&pego?.c!==c?c.quieto+h:0}

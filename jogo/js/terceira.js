@@ -1,6 +1,6 @@
 // câmera em 3ª pessoa: não atravessa parede e a mira continua no ponto onde o tiro pega
 import * as THREE from 'three';
-const CEL=4,N=40,DIST=1.3,LADO=.25,CIMA=.12;
+const CEL=2,N=80,DIST=1.3,LADO=.25,CIMA=.12;
 const celula=x=>Math.max(0,Math.min(N-1,Math.floor((x+80)/CEL)));
 // tris: os mesmos triângulos do mapa que o motor usa (9 números por triângulo)
 export function criarTerceira(tris,total){

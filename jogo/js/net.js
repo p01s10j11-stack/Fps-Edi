@@ -24,7 +24,7 @@ export function sala(ant){
   p.seen=now;p.nome=String(d.nome||'').slice(0,14);
   const eu=E[p.g],t=now-t0,valendo=t>3&&t<DUR+3;
   const poe=(e,x,y,z,yaw,fire)=>{if([x,y,z,yaw].every(Number.isFinite)){e.pos=[x,y,z];e.yaw=yaw;e.fire=fire?1:0}};
-  poe(eu,d.x,d.y,d.z,d.yaw,d.fire);eu.wp=d.wp|0;eu.rl=d.rl?1:0;
+  poe(eu,d.x,d.y,d.z,d.yaw,d.fire);eu.wp=d.wp|0;eu.inv=d.inv;eu.rl=d.rl?1:0;
   if(valendo&&d.queda>0&&eu.hp>0){eu.hit=now;eu.hp-=Math.min(100,+d.queda||0);if(eu.hp<=0){eu.hp=0;eu.dead=now+3;eu.deaths++;F.push({n:++seq,k:p.g,v:p.g,w:eu.wp});if(F.length>5)F.shift()}}
   p.tok=Math.min(3,p.tok+(now-p.tt)*9.5);p.tt=now;
   if(valendo)for(const[v,dano,area]of(d.hits||[]).slice(0,5)){const q=E[v];if(p.tok<1||!q?.pos||!eu.pos)continue;p.tok--;
@@ -33,8 +33,8 @@ export function sala(ant){
    acerto(p.g,v,dano,eu.wp,now)}
   // só o host move os NPCs
   if(key==='host'){
-   for(const[g,x,y,z,yaw,fire]of d.npc||[])if(E[g]&&!dono(g)){poe(E[g],x,y,z,yaw,fire);E[g].wp=g%3;E[g].rl=0}
-   if(valendo)for(const[k,v,dn]of d.tirosNpc||[])if(E[k]&&!dono(k))acerto(k,v,dn||14,k%3,now);
+   for(const[g,x,y,z,yaw,fire]of d.npc||[])if(E[g]&&!dono(g)){poe(E[g],x,y,z,yaw,fire);E[g].wp=trioNpc(g,E[g].deaths,E[g].kills)[0];E[g].rl=0}
+   if(valendo)for(const[k,v,dn]of d.tirosNpc||[])if(E[k]&&!dono(k))acerto(k,v,dn||14,trioNpc(k,E[k].deaths,E[k].kills)[0],now);
    for(const e of E){const dt=Math.min(.5,now-(e.rt||now));e.rt=now;
     if(e.hp>0&&e.hp<=25){e.chao||=now;
      const perto=e.pos&&E.some(o=>o!==e&&o.hp>25&&o.pos&&Math.hypot(o.pos[0]-e.pos[0],o.pos[2]-e.pos[2])<1.3&&Math.abs(o.pos[1]-e.pos[1])<.7);
@@ -48,7 +48,7 @@ export function sala(ant){
   E.forEach((e,g)=>{if(!bot[g]&&!dono(g)){Object.assign(e,{pos:null,fire:0,kills:0,deaths:0});zera(e)}});
   const s=now-t0,[phase,timer]=s<3?[1,3-s]:s<DUR+3?[2,DUR+3-s]:[3,DUR+3+FIM-s];
   return{feed:F,you:p.g,match:id,t:s,phase,timer,
-   players:E.map((e,g)=>{const q=dono(g),[x,y,z]=e.pos??[0,0,0];return{g,npc:bot[g],fora:!q&&!bot[g],vivo:!!e.pos,nome:q?q.nome||'Jogador '+(g+1):NPCS[g],x,y,z,yaw:e.yaw,fire:e.fire,wp:e.wp,rl:e.rl,hp:e.hp,kills:e.kills,deaths:e.deaths}})}}
+   players:E.map((e,g)=>{const q=dono(g),[x,y,z]=e.pos??[0,0,0];return{g,npc:bot[g],fora:!q&&!bot[g],vivo:!!e.pos,nome:q?q.nome||'Jogador '+(g+1):NPCS[g],x,y,z,yaw:e.yaw,fire:e.fire,wp:e.wp,inv:e.inv,rl:e.rl,hp:e.hp,kills:e.kills,deaths:e.deaths}})}}
  return{sync,sair:k=>P.delete(k)}}
 
 // relógio em worker: não desacelera quando a aba fica em segundo plano
@@ -91,3 +91,6 @@ export function conectar(cb){
  local=sala(null);
  relogio(50,tique);
  return{get host(){return!!local}}}
+
+// armas do NPC: mesma conta em todos os aparelhos (9 armas no jogo)
+export function trioNpc(g,mortes,abates){const m=+localStorage.getItem('modo');if(m)return[m===2?0:m===3?2:(abates|0)%3];let s=g*7919+mortes*104729+13;const l=[0,1,2,3,4,5,6,7,8],r=[];for(let k=0;k<3;k++){s=(s*9301+49297)%233280;r.push(l.splice(Math.floor(s/233280*l.length),1)[0])}return r}
