@@ -135,3 +135,12 @@ body,button,select,input{font-family:Chakra,system-ui,sans-serif;font-synthesis:
  repeating-linear-gradient(90deg,#000 0 2px,#0000 2px 4vmin) center/36vmin 9px no-repeat,repeating-linear-gradient(#000 0 2px,#0000 2px 4vmin) center/9px 36vmin no-repeat}
 #zm{left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;z-index:3;color:#fff}
 #zm *{position:static}#zm button{width:52px;height:44px;border-radius:12px;background:#18211acc;color:#fff;font-size:26px}#zm b{min-width:44px;text-align:center}
+
+#x{width:0;height:0;margin:0;background:none;border:0;--g:4px}
+#x i{position:absolute;background:#fff;box-shadow:0 0 2px #000;width:2px;height:9px;left:-1px}
+#x i:nth-child(1){bottom:var(--g)}#x i:nth-child(2){top:var(--g)}
+#x i:nth-child(n+3){width:9px;height:2px;top:-1px;left:auto}#x i:nth-child(3){right:var(--g)}#x i:nth-child(4){left:var(--g)}
+#x.alvo i{background:#ff4a3d}
+#pad{pointer-events:auto;touch-action:none}
+#zm{left:14px;top:24%;bottom:auto;transform:none;width:34px;height:42%;display:block;background:#18211acc;border-radius:17px;border:2px solid #9dbb97;touch-action:none;z-index:3}
+#zm i{position:absolute;left:0;right:0;bottom:0;background:#9dbb97;border-radius:15px;pointer-events:none}#zm b{position:absolute;left:38px;top:0;font-size:14px;pointer-events:none}

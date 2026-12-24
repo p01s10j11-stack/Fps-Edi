@@ -10,7 +10,8 @@ export function criarFisica(scene,parede){
  const W=x=>x.getWorldPosition(V());
  const base=(P)=>{const x=V().set(P[30]-P[27],P[31]-P[28],P[32]-P[29]).normalize(),y=V().set(P[3]-P[0],P[4]-P[1],P[5]-P[2]).normalize();x.addScaledVector(y,-x.dot(y)).normalize();return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,V().crossVectors(x,y)))};
  function remover(c){scene.remove(c.g);const i=corpos.indexOf(c);if(i>=0)corpos.splice(i,1);if(pego?.c===c)pego=null}
- function morrer(fonte,dx,dz,semCabeca){
+ function chutar(c,dx,dz,forca){const f=.012*forca;for(let i=0;i<N;i++){const k=i*3,m=i<3?1.2:i>10?.6:1;c.A[k]-=dx*f*m;c.A[k+2]-=dz*f*m;c.A[k+1]-=f*.45*m}c.quieto=0}
+ function morrer(fonte,dx,dz,semCabeca,forca=1.5){
   const g=clone(fonte);g.visible=true;g.traverse(m=>{if(/^arma\d/.test(m.name))m.visible=false;if(m.isMesh)m.frustumCulled=false});scene.add(g);g.updateMatrixWorld(true);const um=g.updateMatrixWorld;g.updateMatrixWorld=f=>{if(g.visible)um.call(g,f)};
   const bra=[/L_UpperArm|arm_upper_L_\d/i,/R_UpperArm|arm_upper_R_\d/i].map(r=>acha(g,r)),ante=[/L_Forearm|arm_lower_L_\d/i,/R_Forearm|arm_lower_R_\d/i].map(r=>acha(g,r)),mao=[/L_Hand|^hand_L/i,/R_Hand|^hand_R/i].map(r=>acha(g,r)),
    coxa=[/L_Thigh|leg_upper_L/i,/R_Thigh|leg_upper_R/i].map(r=>acha(g,r)),can=[/L_Calf|leg_lower_L/i,/R_Calf|leg_lower_R/i].map(r=>acha(g,r)),pe=can.map(c=>c&&(c.children.find(x=>/foot|ankle/i.test(x.name))||c.children.find(x=>x.isBone))),cab=acha(g,/head/i);
@@ -19,13 +20,13 @@ export function criarFisica(scene,parede){
   const pts=[null,null,W(cab),...bra.map(W),...ante.map(W),...mao.map(W),...coxa.map(W),...can.map(W),...pe.map(W)];
   pts[0]=pts[9].clone().lerp(pts[10],.5);pts[1]=pts[3].clone().lerp(pts[4],.5);
   const P=new Float32Array(N*3),A=new Float32Array(N*3),chao=new Float32Array(N).fill(-1e3);
-  pts.forEach((p,i)=>{p.toArray(P,i*3);const f=(i===1||i===2?1.5:.6)*.035;A[i*3]=p.x-dx*f;A[i*3+1]=p.y-.008;A[i*3+2]=p.z-dz*f});
+  pts.forEach((p,i)=>{p.toArray(P,i*3);p.toArray(A,i*3)});
   const liga=[];for(let i=0;i<LIGA.length;i+=2)liga.push(LIGA[i],LIGA[i+1],pts[LIGA[i]].distanceTo(pts[LIGA[i+1]]),0);
   for(let i=0;i<MIN.length;i+=3)liga.push(MIN[i],MIN[i+1],pts[MIN[i]].distanceTo(pts[MIN[i+1]])*MIN[i+2],1);
   const c={g,P,A,chao,U:new Float32Array(N*2),liga,bacia,idade:0,quieto:0,q:0,cab,B0:base(P).invert(),Q0:bacia.getWorldQuaternion(Q()),off:W(bacia).sub(pts[0]),
    seg:[[espinha,cab,0,1],[pesc,cab,1,2],[bra[0],ante[0],3,5],[ante[0],mao[0],5,7],[bra[1],ante[1],4,6],[ante[1],mao[1],6,8],[coxa[0],can[0],9,11],[can[0],pe[0],11,13],[coxa[1],can[1],10,12],[can[1],pe[1],12,14]].filter(s=>s[0])};
   if(semCabeca)cab.scale.setScalar(.001);
-  corpos.push(c);if(corpos.length>4)remover(corpos[0]);return c}
+  corpos.push(c);chutar(c,dx,dz,forca);if(corpos.length>8)remover(corpos[0]);return c}
  function passoFixo(c,h){const{P,A,chao,liga}=c;c.q++;
   for(let i=0;i<N;i++){const k=i*3;
    for(let e=0;e<3;e++){const v=(P[k+e]-A[k+e])*.985;A[k+e]=P[k+e];P[k+e]+=v}P[k+1]-=9*h*h}
@@ -34,7 +35,7 @@ export function criarFisica(scene,parede){
    if(liga[j+3]&&l>=liga[j+2])continue;const f=(l-liga[j+2])/l*.5;P[x]+=dx*f;P[x+1]+=dy*f;P[x+2]+=dz*f;P[y]-=dx*f;P[y+1]-=dy*f;P[y+2]-=dz*f}
   let mov=0;
   for(let i=0;i<N;i++){const k=i*3,mx=P[k]-A[k],mz=P[k+2]-A[k+2],m=Math.hypot(mx,mz);
-   if(m>.02&&i<3&&parede){o.set(A[k],A[k+1]+.02,A[k+2]);d.set(mx/m,0,mz/m);if(parede(o,d,m+R)<m+R){P[k]=A[k];P[k+2]=A[k+2]}}
+   if(m>.02&&(i<3||i===7||i===8||i>12)&&parede){o.set(A[k],A[k+1]+.02,A[k+2]);d.set(mx/m,0,mz/m);if(parede(o,d,m+R)<m+R){P[k]=A[k];P[k+2]=A[k+2]}}
    // chão: recalcula em rodízio (economiza CPU)
    const u=c.U;if(parede&&(chao[i]<-900||Math.abs(P[k]-u[i*2])+Math.abs(P[k+2]-u[i*2+1])>.15)){u[i*2]=P[k];u[i*2+1]=P[k+2];o.set(P[k],P[k+1]+.25,P[k+2]);const t=parede(o,BAIXO,1.5);chao[i]=t<1.5?o.y-t:-1e3}
    const min=chao[i]+R;if(P[k+1]<min){P[k+1]=min;A[k]+=(P[k]-A[k])*.3;A[k+2]+=(P[k+2]-A[k+2])*.3}
@@ -51,9 +52,11 @@ export function criarFisica(scene,parede){
  function passo(dt,vivos,ver){resto=Math.min(.05,resto+dt);const h=1/60;let n=0;while(resto>=h){resto-=h;n++}
   for(let i=corpos.length-1;i>=0;i--){const c=corpos[i];if((c.idade+=dt)>25){remover(c);continue}
    const P=c.P;cx[0]=P[0]-.7;cx[1]=P[1]-.3;cx[2]=P[2]-.7;cx[3]=P[0]+.7;cx[4]=P[1]+.7;cx[5]=P[2]+.7;
-   c.g.visible=!ver||ver(cx);if(!c.g.visible)continue;
+   c.g.visible=!ver||ver(cx);
    for(const p of vivos)empurrar(c,p);
-   if(c.quieto>1||!n)continue;for(let k=0;k<n;k++)passoFixo(c,h);vestir(c)}}
+   if(c.quieto>1||!n)continue;for(let k=0;k<n;k++)passoFixo(c,h);if(c.g.visible)vestir(c)}
+  for(let i=0;i<corpos.length;i++)for(let j=i+1;j<corpos.length;j++)separar(corpos[i],corpos[j])}
+ function separar(a_,b_){const P=a_.P,S=b_.P;if(Math.hypot(P[0]-S[0],P[2]-S[2])>1)return;for(let i=0;i<N*3;i+=3)for(let j=0;j<N*3;j+=3){const x=P[i]-S[j],y=P[i+1]-S[j+1],z=P[i+2]-S[j+2],l=x*x+y*y+z*z;if(l<.0081&&l>1e-8){const r=Math.sqrt(l),f=(.09-r)/r*.25;P[i]+=x*f;P[i+1]+=y*f;P[i+2]+=z*f;S[j]-=x*f;S[j+1]-=y*f;S[j+2]-=z*f;a_.quieto=b_.quieto=0}}}
  function maisPerto(x,z){let r=null,m=.7;for(const c of corpos)for(let i=0;i<N;i++){const l=Math.hypot(c.P[i*3]-x,c.P[i*3+2]-z);if(l<m){m=l;r={c,i}}}return r}
  function arrastar(on,x,y,z,yaw){if(!on){pego=null;return}pego??=maisPerto(x,z);if(!pego)return;pego.x=x-Math.sin(yaw)*.35;pego.y=y+.3;pego.z=z-Math.cos(yaw)*.35;pego.c.quieto=0;pego.c.idade=Math.min(pego.c.idade,15)}
- return{morrer,passo,arrastar,perto:(x,z)=>!!pego||!!maisPerto(x,z),limpar(){[...corpos].forEach(remover)}}}
+ return{morrer,chutar,remover,passo,arrastar,perto:(x,z)=>!!pego||!!maisPerto(x,z),limpar(){[...corpos].forEach(remover)}}}
