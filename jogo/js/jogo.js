@@ -55,7 +55,7 @@ onresize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeigh
 const cine=criarCinema(R,scene,cam),desenha=()=>{if(!document.getElementById('carga')&&!document.getElementById('menu').hidden)return;if(location.search.includes('semfiltro'))return R.render(scene,cam);try{cine.render(cfg.ef,cfg.filtro)}catch(e){console.warn(e);cfg.ef=0;cfg.filtro=1;R.setRenderTarget(null);R.render(scene,cam)}};let capsulas=null,mola=0,molaV=0,trauma=0,hpAntes=100,yawA=0,pitchA=0;
 const motor=WebAssembly.instantiateStreaming(fetch('motor/engine.wasm?v=8'));
 const ceu=await new THREE.TextureLoader().loadAsync('luz/ceu.webp');ceu.mapping=THREE.EquirectangularReflectionMapping;ceu.colorSpace=THREE.SRGBColorSpace;scene.background=ceu;
-const light=()=>new THREE.HemisphereLight(0xdfeaff,0x6a5a48,1.5);scene.add(light());
+const light=()=>new THREE.HemisphereLight(0xbcd6ff,0x5c4632,1.15);scene.add(light());
 
 const {instance:{exports:W}}=await motor;
 const simW=P.f('Motor: simulação',(...a)=>W.sim(...a)),stepW=P.f('Motor: passo do jogo',(...a)=>W.step(...a));
@@ -74,7 +74,7 @@ const loading=(async()=>{
  otimizar(map);box=true;
 })();
 const vm=new THREE.Group();cam.add(vm);scene.add(cam);let armas=[],qual=0,A=null,flashO=0;
-const sol=new THREE.DirectionalLight(0xffe2b8,1.3);sol.position.set(3,5,2);scene.add(sol);scene.environment=scene.background;scene.environmentIntensity=.25;
+const sol=new THREE.DirectionalLight(0xffd29a,2.4);sol.position.set(5,6,2.5);scene.add(sol);scene.environment=scene.background;scene.environmentIntensity=.25;
 criarClarao(cam);
 const jogador=g=>srv?.players[g];
 // 3 armas diferentes por vida; NPCs usam uma semente igual em todos os aparelhos
@@ -135,7 +135,7 @@ const gun=(async()=>{const[as,ms]=await Promise.all([Promise.all(ARMAS.map(a=>ar
  if(movel)for(const r of[...as.map(a=>a.cena),...ms])r.traverse(o=>{const m=o.material;if(o.isMesh&&!m.isMeshLambertMaterial)o.material=new THREE.MeshLambertMaterial({name:m.name,map:m.map,color:m.color,side:m.side,alphaTest:m.alphaTest,transparent:m.transparent,opacity:m.opacity})});
  for(const r of ms)r.traverse(o=>{const m=o.material;if(o.isMesh&&m.map){m.emissive.set(0xffffff);m.emissiveMap=m.map;m.emissiveIntensity=.22}});
  armas=as;armas.forEach((a,i)=>a.olho=olho(a,ARMAS[i].c===2));const dados=armas.map(maos),fuzis=armas.map(fuzilDe);HUD.armas(fuzis,ARMAS);const rec=ARMAS.map(a=>a.rec);
- const enxuto=movel||!cfg.luz,npc=enxuto?await Promise.all(ms.map(leve)):ms;
+ const enxuto=false,npc=enxuto?await Promise.all(ms.map(leve)):ms;
  const fz=enxuto?await Promise.all(fuzis.map(async f=>({g:await leve(f.g),c:f.c}))):fuzis;
  const criar=c=>{const p=personagem(npc[c],c,fz,dados,rec);p.anima=P.f('Animação dos personagens',p.anima);p.g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(p.g);const s=sombra(scene),um=p.g.updateMatrixWorld;p.g.updateMatrixWorld=f=>{if(p.g.visible)um.call(p.g,f)};return{...p,c,s,far:impostores.sprite(scene),bit:0,acc:0,x:0,z:0,w:0}};
  montar=()=>{if(eu){if(eu.c===meu%3)return;scene.remove(eu.g,eu.far,eu.s)}eu=criar(meu%3)};
@@ -151,7 +151,7 @@ let camY=0,fov=80,roll=0,bob=0,kick=0,dip=0,turn=0,speed=0,px=0,py=0,pz=0,vyS=0;
 let sens=1,cm=1,incl=1;for(const[i,set]of[['os',v=>sens=v],['oc',v=>cm=v],['oi',v=>incl=v],['ob',v=>R.toneMappingExposure=v],['ot',v=>document.documentElement.style.setProperty('--k',v)]]){try{const v=localStorage.getItem(i);if(v!==null)$(i).value=v}catch{}set(+$(i).value);$(i).oninput=()=>{set(+$(i).value);try{localStorage.setItem(i,$(i).value)}catch{}}}
 {const n=$('nick');n.value=nick;n.oninput=()=>{nick=n.value.trim();try{localStorage.setItem('nick',nick)}catch{}}}
 oncontextmenu=e=>e.preventDefault();
-const aplicar=()=>{PMAX=escala=cfg.res/100;R.setPixelRatio(escala);cam.far=cfg.dist;$('fps').style.visibility=cfg.cont?'':'hidden';cam.updateProjectionMatrix();scene.environment=cfg.ref?scene.background:null;ultra.value=cfg.luz;sol.intensity=cfg.luz?2.2:1.3;scene.environmentIntensity=cfg.luz?.5:.25;for(const t of texs)if(t.anisotropy!==cfg.tex){t.anisotropy=cfg.tex;t.needsUpdate=true}};
+const aplicar=()=>{PMAX=escala=cfg.res/100;R.setPixelRatio(escala);cam.far=cfg.dist;$('fps').style.visibility=cfg.cont?'':'hidden';cam.updateProjectionMatrix();scene.environment=cfg.ref?scene.background:null;ultra.value=cfg.luz;sol.intensity=cfg.luz?3:2.4;scene.environmentIntensity=cfg.luz?.5:.25;for(const t of texs)if(t.anisotropy!==cfg.tex){t.anisotropy=cfg.tex;t.needsUpdate=true}};
 // a suavização das bordas só muda recriando o desenhista: recarrega e volta ao mesmo lugar
 const aaInicial=cfg.aa;
 criarOpcoes(cfg,()=>{try{localStorage.setItem('gfx5',JSON.stringify(cfg))}catch{}aplicar();$('recarregar').hidden=cfg.aa===aaInicial});
@@ -379,7 +379,7 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(!quadro(t,!
  if(cena){vm.visible=false;rotulos.esconde();podio.some();for(const c of corpos)c.g.visible=false}
  for(const id of['hud','top','mid','x'])$(id).style.visibility=cena?'hidden':'';
  if(cena){janela.x=janela.y=1;visiveis(R,cam)}desenha();measure(start)};
-banco=criarBanco({R,scene,cam,cfg,aplicar,API,versao:'3.5.0',rede:()=>redeStat,avatares:()=>avatares,visiveis:()=>visiveis(R,cam),
+banco=criarBanco({R,scene,cam,cfg,aplicar,API,versao:'3.6.0',rede:()=>redeStat,avatares:()=>avatares,visiveis:()=>visiveis(R,cam),
  desenha:()=>{cine.giro.value.set(0,0);cine.zoom.value=cine.dano.value=0;cine.render(cfg.ef,cfg.filtro)},
  entrar:()=>{$('menu').hidden=true;cam.fov=70;cam.updateProjectionMatrix();janela.x=janela.y=1;vm.visible=false},sair:()=>{for(const o of avatares)o.g.visible=false;$('menu').hidden=false}});
 const pontos=()=>!play?[]:Array.from({length:8},(_,i)=>{const b=i*8,p=i?jogador(slots[i]):null;return{x:ents[b],z:ents[b+2],k:ents[b+5],vivo:ents[b+4]>0,nome:i?p?.nome??NPCS[slots[i]]:nick||'Você',cor:!i?'#4fa3ff':p&&!p.npc?'#7dff9a':'#ff4438'}}).filter((_,i)=>!i||!jogador(slots[i])?.fora);

@@ -47,7 +47,7 @@ export function atualizar(s){const v=Math.ceil(s.hp),b=$('hb');
  txt('hk',s.eu);txt('hrn',s.rival?.nome??'Sem rival');txt('hrk',s.rival?.k??0);$('ht').parentElement.classList.toggle('fim',s.tempo!==null&&s.tempo<=10);
  txt('ht',s.tempo===null?'--':`${s.tempo/60|0}:${String(s.tempo%60).padStart(2,'0')}`);txt('hp',`${s.pos}/${s.total}`);
  const a=nomes[s.qual],balas=$('hbl');
- if(a&&atual!==s.qual){atual=s.qual;mostrar();txt('hn',a.nome);txt('htipo',TIPOS[s.qual]);const q=$('hg'),f=fotos[s.qual];q.width=f.width;q.height=f.height;q.getContext('2d').drawImage(f,0,0);
+ if(a&&atual!==s.qual){atual=s.qual;mostrar();txt('hn',a.nome);txt('htipo',TIPOS[a.c]);const q=$('hg'),f=fotos[s.qual];q.width=f.width;q.height=f.height;q.getContext('2d').drawImage(f,0,0);
   balas.replaceChildren(...Array.from({length:a.mag},()=>document.createElement('i')))}
  if(a){const n=s.rl===null?s.ammo:Math.floor(s.rl*a.mag);[...balas.children].forEach((e,i)=>e.className=i<n?'':'v');
   const t=s.rl===null?`${s.ammo} <small>/ ${a.mag}</small>`:'<small>Recarregando</small>';if($('ha').dataset.v!==t){$('ha').dataset.v=t;$('ha').innerHTML=t}}

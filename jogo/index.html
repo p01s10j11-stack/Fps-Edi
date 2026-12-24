@@ -3,11 +3,11 @@
 <link rel="preload" as="font" type="font/woff2" href="css/teko-500.woff2" crossorigin>
 <link rel="preload" as="fetch" crossorigin href="motor/engine.wasm?v=8"><link rel="preload" as="fetch" crossorigin href="modelos/mapa.glb"><link rel="preload" as="fetch" crossorigin href="modelos/fps_pistol_animations.glb"><link rel="preload" as="fetch" crossorigin href="modelos/fps_saiga_animations.glb"><link rel="preload" as="fetch" crossorigin href="modelos/fps_animations_sniper_rifle.glb">
 <link rel="preload" as="fetch" crossorigin href="modelos/bullet_casing.glb"><link rel="preload" as="fetch" crossorigin href="modelos/poe.glb"><link rel="preload" as="fetch" crossorigin href="modelos/finn.glb"><link rel="preload" as="fetch" crossorigin href="modelos/rey.glb">
-<link rel="stylesheet" href="css/estilo.css"><link rel="stylesheet" href="css/menu.css"><link rel="stylesheet" href="css/tiro.css">
+<link rel="preload" as="fetch" crossorigin href="modelos/armas_mapa.glb"><link rel="preload" as="fetch" crossorigin href="modelos/bb8.glb"><link rel="stylesheet" href="css/estilo.css"><link rel="stylesheet" href="css/menu.css"><link rel="stylesheet" href="css/tiro.css">
 
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.webgpu.js">
 <style>#carga{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#18211a;color:#c9ddc0;transition:opacity .3s;font:600 16px system-ui,sans-serif;text-align:center;padding:24px}#carga svg{width:96px}#carga strong{font-size:30px;text-transform:uppercase}#carga div{width:min(320px,80vw);height:10px;background:#2c3b2d;margin-top:32px;overflow:hidden}#cb{display:block;height:100%;background:#9dbb97;transform-origin:left;transform:scaleX(0);transition:transform .2s}</style>
-<div id="carga"><img src="icone.svg" alt="" width="96"><strong>Arena dos Ovos</strong><div><i id="cb"></i></div><b id="cp">0%</b><span id="ct">Baixando os modelos…</span><small id="ver" style="position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));opacity:.8">Versão 3.5.0</small></div>
+<div id="carga"><img src="icone.svg" alt="" width="96"><strong>Arena dos Ovos</strong><div><i id="cb"></i></div><b id="cp">0%</b><span id="ct">Baixando os modelos…</span><small id="ver" style="position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));opacity:.8">Versão 3.6.0</small></div>
 <div id="menu"><h1>Arena dos Ovos</h1><small>Versão 3.2.0</small>
 <input id="nick" type="text" maxlength="14" placeholder="Seu nome" autocomplete="off">
 <button id="b">Carregando…</button><p id="estado">Uma sala só: até 8 jogadores; NPCs completam até 5.</p>
