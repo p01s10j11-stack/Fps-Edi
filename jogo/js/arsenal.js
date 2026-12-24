@@ -1,5 +1,6 @@
 // granada com arco previsto, faca, modos pessoais e desafios do dia
 import * as THREE from 'three';
+import {icone} from './menu.js';
 export function criarArsenal(scene,S,explodir,facada){
  const $=i=>document.getElementById(i),dia=Math.floor(Date.now()/864e5);
  const LISTA=[['abates','Elimine 10 oponentes',10],['cabeca','Acerte 8 tiros na cabeça',8],['granada','2 eliminações com granada',2],['faca','2 eliminações com faca',2],['longe','Elimine a mais de 15 m',1],['serie','Faça 5 eliminações seguidas',5]];
@@ -13,7 +14,7 @@ export function criarArsenal(scene,S,explodir,facada){
  const nota=(m,cor='#8cf')=>{const e=document.createElement('div');e.textContent=m;e.style.cssText=`position:fixed;left:50%;top:30%;translate:-50%;color:${cor};font:700 20px system-ui,sans-serif;text-shadow:0 1px 4px #000;pointer-events:none`;document.body.append(e);e.animate([{opacity:1},{opacity:1,offset:.7},{opacity:0}],1800).onfinish=()=>e.remove()};
  const lista=()=>$('desaf').textContent='Desafios de hoje\n'+DIA.map(([k,t,n])=>`${(feito[k]||0)>=n?'✔':'•'} ${t} (${Math.min(n,feito[k]||0)}/${n})`).join('\n');lista();
  function soma(k,v){const d=DIA.find(x=>x[0]===k);if(!d||(feito[k]||0)>=d[2])return;feito[k]=v??(feito[k]||0)+1;if(feito[k]>=d[2])nota('Desafio completo: '+d[1],'#ffd54a');try{localStorage.setItem('desafios',JSON.stringify({dia,feito}))}catch{}lista()}
- let qtd=2,mira=0,corta=0,serie=0,abates=0,esperaFaca=0,esperaNpc=8,ctx=null,vivo=true,ultG=[[],0],ultF=[null,0];
+ let antes='',qtd=2,mira=0,corta=0,serie=0,abates=0,esperaFaca=0,esperaNpc=8,ctx=null,vivo=true,ultG=[[],0],ultF=[null,0];
  const reset=()=>{qtd=2;mira=corta=serie=abates=0};
  addEventListener('keydown',e=>{if(e.repeat||e.target.tagName==='INPUT')return;if(e.code==='KeyG')mira=1;if(e.code==='KeyQ')corta=1});
  addEventListener('keyup',e=>{if(e.code==='KeyG'&&mira)mira=2});addEventListener('blur',()=>mira=corta=0);
@@ -49,7 +50,7 @@ export function criarArsenal(scene,S,explodir,facada){
    chama=1;fogo.position.copy(onde);for(const s of cacos){s.m.position.copy(onde);s.v.set(Math.random()-.5,Math.random()*.8,Math.random()-.5).multiplyScalar(9)}}
   if(chama>0){chama=Math.max(0,chama-dt*1.8);const k=1-chama;fogo.visible=chama>.55;fogo.scale.setScalar(.2+k*2.5);luz.opacity=chama;
    for(const s of cacos){s.m.visible=chama>0;s.v.y-=12*dt;s.m.position.addScaledVector(s.v,dt)}}
-  info.textContent=$('menu').hidden?`Granadas ${qtd}${modo?' · '+$('modo').options[modo].text:''}${botoes.length?'':' · [G] [Q]'}`:''}
+  const h=$('menu').hidden?`${icone('granada',18).repeat(qtd)||'Sem granadas'} ${botoes.length?'':'<b>G</b> &nbsp; '+icone('faca',18)+' <b>Q</b>'} ${modo?'&nbsp; '+$('modo').options[modo].text:''}`:'';if(h!==antes)info.innerHTML=antes=h}
  function abate(id){const t=performance.now();abates++;serie++;if(abates%2===0)qtd=Math.min(3,qtd+1);
   soma('abates');if((feito.serie||0)<serie)soma('serie',serie);
   if(t-ultG[1]<1500&&ultG[0].includes(id))soma('granada');if(t-ultF[1]<1500&&ultF[0]===id)soma('faca');

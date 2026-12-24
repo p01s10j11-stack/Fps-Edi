@@ -25,6 +25,7 @@ import {criarCartuchos} from './cartuchos.js';
 import {criarOpcoes} from './opcoes.js';
 import {criarExtras} from './extras.js';
 import {criarArsenal} from './arsenal.js';
+import {montarMenu} from './menu.js';
 let seguro=false;try{seguro=sessionStorage.getItem('carregando')==='1';sessionStorage.setItem('carregando','1')}catch{}
 const S=criarSons(),trilha=criarTrilha(),podio=criarPodio(),rotulos=criarNomes();let ambiente=null,fila=0,impacto=0,faseM=0;
 const X=criarExtras(S);
@@ -368,6 +369,7 @@ let falhas=0;const laco=t=>{if(assando||!quadro(t,!play?30:cfg.fps))return;if(!p
  if(cena){vm.visible=false;rotulos.esconde();podio.some();for(const c of corpos)c.g.visible=false}
  for(const id of['hud','top','mid','x'])$(id).style.visibility=cena?'hidden':'';
  if(cena){janela.x=janela.y=1;visiveis(R,cam)}desenha();measure(start)};
+montarMenu();
 R.setAnimationLoop(t=>{try{laco(t)}catch(e){console.error(e);if(falhas++<3)$('fps').textContent='Erro: '+String(e.message||e).slice(0,120)}});
 // a placa de vídeo caiu: reabre no modo seguro
 R.backend.device?.addEventListener('uncapturederror',e=>{console.error(e.error.message);if(!seguro){try{sessionStorage.setItem('semgpu','1');sessionStorage.removeItem('carregando')}catch{}location.reload()}});

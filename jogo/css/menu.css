@@ -1,0 +1,18 @@
+#menu.novo{--casca:#f4ead2;--gema:#ffb21e;display:grid;grid-template:"topo corpo" auto "abas corpo" 1fr "pe corpo" auto/230px minmax(0,560px);justify-content:center;align-content:stretch;gap:14px 28px;padding:24px max(16px,env(safe-area-inset-left));text-align:left;overflow:hidden;background:radial-gradient(ellipse at 75% 20%,#2c3f2e,#18211a 65%)}
+#menu.novo header{grid-area:topo;display:flex;gap:12px;align-items:center}#menu.novo header img{width:62px}
+#menu.novo h1{font:700 44px/.82 Teko,system-ui,sans-serif;color:var(--casca);animation:none}#menu.novo header p{font-size:12px;color:var(--f);margin-top:4px}
+#menu.novo .abas{grid-area:abas;display:flex;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:4px;min-height:0;overflow:auto}
+#menu.novo .abas button{display:flex;align-items:center;gap:12px;flex:none;padding:10px 14px;background:none;color:var(--t);clip-path:none;border-left:4px solid transparent;text-align:left}
+#menu.novo .abas button.on{background:#f4ead21a;border-left-color:var(--gema);color:var(--casca)}#menu.novo .abas button.on svg{color:var(--gema)}
+#menu.novo main{grid-area:corpo;min-height:0;overflow:auto;background:#213025;border-top:4px solid var(--casca);padding:18px 22px;touch-action:pan-y}
+#menu.novo section{width:100%;display:flex;flex-direction:column;gap:14px}
+#menu.novo h2{font:500 30px/1 Teko,system-ui,sans-serif;color:var(--casca)}
+#menu.novo .campo,#menu.novo section>label{display:flex;flex-direction:column;gap:6px}#menu.novo #nick,#menu.novo select{width:100%;height:44px;background:#18211a;color:var(--casca);border:1px solid #6f8f6e;text-align:left;padding:0 12px}
+#menu.novo #b{background:var(--gema);color:#18211a;font:700 40px Teko,system-ui,sans-serif;padding:10px;min-height:64px;animation:none}
+#menu.novo .linha{display:flex;flex-wrap:wrap;gap:8px}#menu.novo .linha button{display:flex;align-items:center;gap:8px;padding:10px 16px;min-height:42px;border:1px solid #6f8f6e;background:#2c3b2d;color:var(--t);border-radius:4px;font-size:14px}
+#menu.novo .painel{background:none;padding:0;border-radius:0}#menu.novo .painel>h2{font-size:22px}#menu.novo #desaf{font-size:16px;line-height:2.4}
+#menu.novo dl{display:grid;grid-template-columns:1fr 1fr;gap:10px}#menu.novo dl div{background:#18211a;padding:12px}#menu.novo dd{font:500 38px/1.1 Teko,system-ui,sans-serif;color:var(--gema)}
+#menu.novo ul{list-style:none}#menu.novo li{display:flex;gap:14px;align-items:center;padding:6px 0;border-bottom:1px solid #47604a}#menu.novo kbd{min-width:96px;font:inherit;color:var(--gema)}
+#menu.novo footer{grid-area:pe;font-size:12px;color:var(--f)}
+@media(max-width:640px){#menu.novo{grid-template:"topo" auto "abas" auto "corpo" 1fr/100%;gap:10px;padding:14px}#menu.novo footer{display:none}#menu.novo .abas{flex-direction:row;overflow-x:auto}#menu.novo .abas button{flex-direction:column;gap:2px;font-size:11px;border:0;border-bottom:3px solid transparent;padding:6px 10px}#menu.novo .abas button.on{border-bottom-color:var(--gema)}}
+@media(max-height:520px){#menu.novo{padding-block:8px;gap:6px 16px;grid-template-columns:180px minmax(0,560px)}#menu.novo h1{font-size:28px}#menu.novo header img{width:40px}#menu.novo header p{display:none}#menu.novo .abas button{padding:6px 10px}#menu.novo #b{min-height:44px;font-size:28px;padding:4px}#menu.novo main{padding:10px 14px}#menu.novo section{gap:8px}}
