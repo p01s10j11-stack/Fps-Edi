@@ -369,7 +369,7 @@ let falhas=0,banco=null;const laco=t=>{if(banco?.quadro(t))return;if(!quadro(t,!
  if(cena){vm.visible=false;rotulos.esconde();podio.some();for(const c of corpos)c.g.visible=false}
  for(const id of['hud','top','mid','x'])$(id).style.visibility=cena?'hidden':'';
  if(cena){janela.x=janela.y=1;visiveis(R,cam)}desenha();measure(start)};
-banco=criarBanco({R,scene,cam,cfg,aplicar,API,versao:'3.1.0',rede:()=>redeStat,avatares:()=>avatares,visiveis:()=>visiveis(R,cam),
+banco=criarBanco({R,scene,cam,cfg,aplicar,API,versao:'3.2.0',rede:()=>redeStat,avatares:()=>avatares,visiveis:()=>visiveis(R,cam),
  desenha:()=>{cine.giro.value.set(0,0);cine.zoom.value=cine.dano.value=0;cine.render(cfg.ef,cfg.filtro)},
  entrar:()=>{$('menu').hidden=true;cam.fov=70;cam.updateProjectionMatrix();janela.x=janela.y=1;vm.visible=false},sair:()=>{for(const o of avatares)o.g.visible=false;$('menu').hidden=false}});
 const pontos=()=>!play?[]:Array.from({length:8},(_,i)=>{const b=i*8,p=i?jogador(slots[i]):null;return{x:ents[b],z:ents[b+2],k:ents[b+5],vivo:ents[b+4]>0,nome:i?p?.nome??NPCS[slots[i]]:nick||'Você',cor:!i?'#4fa3ff':p&&!p.npc?'#7dff9a':'#ff4438'}}).filter((_,i)=>!i||!jogador(slots[i])?.fora);

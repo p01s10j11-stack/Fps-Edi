@@ -4,9 +4,22 @@ import * as THREE from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 // eye: onde fica o olho do jogador dentro do arquivo de cada arma
 export const ARMAS=[
- {nome:'Pistola',arq:'fps_pistol_animations',eye:[0,.216,0],s:1,mag:15,cool:.22,dano:34,rec:1.5,fogo:/Fire/,recarga:/Reload_easy/,som:2600},
- {nome:'Saiga',arq:'fps_saiga_animations',eye:[0,.473,0],s:.62,mag:8,cool:.4,dano:50,rec:2,fogo:/Fire/,recarga:/Reload_Fast/,som:1500},
- {nome:'Sniper',arq:'fps_animations_sniper_rifle',eye:[0,.23,0],s:1,mag:5,cool:1.6,dano:100,rec:3.2,fogo:/Shot_nosight/,recarga:/Reload$/,som:900}];
+ {nome:'Pistola',low:'MSR',arq:'fps_pistol_animations',eye:[0,.216,0],s:1,mag:15,cool:.22,dano:34,rec:1.5,fogo:/Fire/,recarga:/Reload_easy/,som:2600},
+ {nome:'Saiga',low:'MG5',arq:'fps_saiga_animations',eye:[0,.473,0],s:.62,mag:8,cool:.4,dano:50,rec:2,fogo:/Fire/,recarga:/Reload_Fast/,som:1500},
+ {nome:'Sniper',low:'SNIPER1',arq:'fps_animations_sniper_rifle',eye:[0,.23,0],s:1,mag:5,cool:1.6,dano:100,rec:3.2,fogo:/Shot_nosight/,recarga:/Reload$/,som:900}];
+// troca a arma antiga pela low poly, presa ao osso principal: herda tiro, recarga e passos
+let pacote;
+async function lowPoly(gl,g,nome){
+ const fonte=(await(pacote??=gl.loadAsync('modelos/armas_mapa.glb'))).scene;fonte.updateMatrixWorld(true);
+ const mx=new THREE.AnimationMixer(g.scene);mx.clipAction(g.animations.find(c=>/Idle/.test(c.name))).play();mx.update(0);g.scene.updateMatrixWorld(true);
+ const velhas=[],caixa=new THREE.Box3();let osso;
+ g.scene.traverse(o=>{if(o.isBone&&!osso&&/^(PBody|Saiga|Body)_/.test(o.name))osso=o;if(o.isMesh&&!/arm/i.test(o.material.name)){o.skeleton?.update();velhas.push(o);caixa.union(new THREE.Box3().setFromObject(o,true))}});
+ let peca;fonte.traverse(o=>{if(o.isMesh&&o.name.startsWith(nome))peca=o});
+ // no pacote: cano em +Z e topo em -X; vira o topo para +Y
+ const geo=peca.geometry.clone().applyMatrix4(peca.matrixWorld).applyMatrix4(new THREE.Matrix4().makeRotationZ(-Math.PI/2));geo.center();geo.computeBoundingBox();
+ const k=caixa.getSize(new THREE.Vector3()).z/geo.boundingBox.getSize(new THREE.Vector3()).z,m=new THREE.Mesh(geo,peca.material.clone());
+ m.scale.setScalar(k);caixa.getCenter(m.position);m.material.name='arma';m.frustumCulled=false;m.material.metalness=0;m.material.roughness=.85;
+ g.scene.add(m);m.updateMatrixWorld(true);osso.attach(m);for(const o of velhas)o.removeFromParent();mx.stopAllAction()}
 export async function arma(gl,a){
  const g=await gl.loadAsync(`modelos/${a.arq}.glb`),P=g.parser,espera=[];
  g.scene.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;const m=o.material,i=P.associations.get(m)?.materials;
@@ -14,6 +27,7 @@ export async function arma(gl,a){
   if(t)espera.push(P.getDependency('texture',t.index).then(x=>{x.colorSpace=THREE.SRGBColorSpace;m.map=x;m.color.set(0xffffff);m.needsUpdate=true}));
   m.metalness=0;m.roughness=.85;m.envMapIntensity=0});
  await Promise.all(espera);
+ await lowPoly(gl,g,a.low);
  const vm=new THREE.Group(),giro=new THREE.Group();giro.rotation.y=Math.PI;giro.scale.setScalar(a.s);
  g.scene.position.set(-a.eye[0],-a.eye[1],-a.eye[2]);giro.add(g.scene);vm.add(giro);
  const mixer=new THREE.AnimationMixer(g.scene),ac=re=>mixer.clipAction(g.animations.find(c=>re.test(c.name)));

@@ -10,9 +10,9 @@ export async function criarMundo(gl,scene,parede,equipar){
  function ajustar(obj,tam){obj.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(obj,true),s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3()),k=tam/Math.max(s.x,s.y,s.z);
   const g=new THREE.Group(),h=new THREE.Group();g.add(obj);g.position.set(-c.x*k,-b.min.y*k,-c.z*k);g.scale.setScalar(k);h.add(g);return h}
  const robo=ajustar(bb,.55);scene.add(robo);let [x,z]=sortear(),ang=Math.random()*6.28,vira=ang,t=0;
- const nomes=[];arm.traverse(n=>{if(/^(BE\d|GL1|MG\d|MSR|RPG|SNIPER1)$/.test(n.name))nomes.push(n)});
+ const nomes=[];arm.traverse(n=>{if(/^(GL1|MG\d|MSR|RPG|SNIPER1)$/.test(n.name))nomes.push(n)});
  arm.updateMatrixWorld(true);
- const itens=nomes.map(n=>{const c=n.clone();n.matrixWorld.decompose(c.position,c.quaternion,c.scale);const g=ajustar(c,.6),[px,pz]=sortear();g.position.set(px,.2,pz);scene.add(g);return{g,tipo:/SNIPER|MSR/.test(n.name)?2:/BE/.test(n.name)?0:1,volta:0}});
+ const itens=nomes.map(n=>{const c=n.clone();n.matrixWorld.decompose(c.position,c.quaternion,c.scale);const g=ajustar(c,.6),[px,pz]=sortear();g.position.set(px,.2,pz);scene.add(g);return{g,tipo:/SNIPER/.test(n.name)?2:/MSR/.test(n.name)?0:1,volta:0}});
  return(dt,E)=>{t+=dt;
   if(!livre(x,z,ang,.7)){vira=ang+1.5+Math.random()*3;ang=vira}else{if(Math.random()<dt*.3)vira=ang+(Math.random()-.5)*2;ang+=(vira-ang)*Math.min(1,dt*2);
    if(livre(x,z,ang,.4)){x+=Math.sin(ang)*dt*1.1;z+=Math.cos(ang)*dt*1.1}}
