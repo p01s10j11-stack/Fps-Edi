@@ -30,7 +30,7 @@ export function criarNomes(){
  const L=Array.from({length:8},()=>el('position:fixed;left:0;top:0;z-index:3;display:none;pointer-events:none;color:#fff;font:600 13px system-ui;text-shadow:0 1px 3px #000;white-space:nowrap'));
  const p=new THREE.Vector3(),d=new THREE.Vector3();
  return{esconde(){for(const e of L)e.style.display='none'},
-  mostra(i,nome,e,cam,parede){p.set(e[0],e[1]+1.02,e[2]);d.copy(p).sub(cam.position);const n=d.length();
+  mostra(i,nome,e,cam,parede){p.set(e[0],e[1]+1.08,e[2]);d.copy(p).sub(cam.position);const n=d.length();
    if(e[4]<=0||n>16)return;p.project(cam);if(p.z>1||Math.abs(p.x)>1||Math.abs(p.y)>1)return;if(parede&&parede(cam.position,d.divideScalar(n),n)<n-.05)return;
    const l=L[i];l.textContent=nome;l.style.display='block';l.style.transform=`translate(${(p.x+1)*innerWidth/2}px,${(1-p.y)*innerHeight/2}px) translate(-50%,-100%)`}}}
 export function criarAmbiente(scene){

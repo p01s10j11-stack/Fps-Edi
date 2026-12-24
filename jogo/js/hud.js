@@ -9,6 +9,7 @@ const $=id=>document.getElementById(id),txt=(id,v)=>{const e=$(id);if(e.textCont
 const tela=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 // minimapa: desenhado uma vez a partir dos triângulos do mapa (mais claro = mais alto)
 const E=10,M=tela(1000,1000);
+export const MAPA=M;
 export function mapa(T,n){const g=M.getContext('2d'),l=[];
  for(let i=0;i<n;i+=9)l.push([Math.max(T[i+1],T[i+4],T[i+7]),i]);l.sort((a,b)=>a[0]-b[0]);
  for(const[y,i]of l){g.fillStyle=g.strokeStyle=y<.35?'#2c3b2d':y<1.2?'#47604a':y<3?'#6f8f6e':'#9dbb97';g.beginPath();

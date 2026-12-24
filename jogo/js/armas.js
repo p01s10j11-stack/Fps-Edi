@@ -1,4 +1,5 @@
 import {criarPernas} from './pernas.js';
+import {ALTURA} from './config.js';
 import * as THREE from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 // eye: onde fica o olho do jogador dentro do arquivo de cada arma
@@ -83,7 +84,7 @@ export function personagem(molde,id,fuzis,dados,recargas){
  const mixer=new THREE.AnimationMixer(g),A=acoes.map(c=>Object.fromEntries(Object.entries(c).map(([k,c])=>[k,mixer.clipAction(c)])));
  for(const a of A){a.fogo.setLoop(THREE.LoopOnce);a.recarga.setLoop(THREE.LoopOnce)}
  let arma=-1,atual=null,rl=0,atira=0;
- const raiz=new THREE.Group();raiz.add(g);raiz.scale.setScalar(.5);raiz.visible=false;
+ const raiz=new THREE.Group();raiz.add(g);raiz.scale.setScalar(ALTURA);raiz.visible=false;
  return{g:raiz,andar:criarPernas(g,O.coxa),
   anima(dt,w,movendo,tiro,recarga){
    if(w!==arma){mixer.stopAllAction();armas.forEach((a,i)=>a.visible=i===w);arma=w;atual=null}

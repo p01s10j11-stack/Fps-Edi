@@ -10,7 +10,7 @@ export function criarArsenal(scene,S,explodir,facada){
  const painel=document.querySelector('.painel.op');
  painel.insertAdjacentHTML('beforeend','<label>Modo pessoal<select id="modo"><option value="0">Livre</option><option value="1">Corrida de armas</option><option value="2">Só pistola</option><option value="3">Só sniper</option></select></label><small id="desaf" style="white-space:pre-line"></small><small>G (segurar e soltar): granada · Q: faca</small>');
  $('modo').value=modo;$('modo').onchange=e=>{modo=+e.target.value;try{localStorage.setItem('modo',modo)}catch{}};
- const info=document.createElement('div');info.style.cssText='position:fixed;left:50%;bottom:32px;transform:translateX(-50%);color:#fff;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap';document.body.append(info);
+ const info=document.createElement('div');info.id='ainfo';info.style.cssText='position:fixed;left:50%;bottom:32px;transform:translateX(-50%);color:#fff;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap';document.body.append(info);
  const nota=(m,cor='#8cf')=>{const e=document.createElement('div');e.textContent=m;e.style.cssText=`position:fixed;left:50%;top:30%;translate:-50%;color:${cor};font:700 20px system-ui,sans-serif;text-shadow:0 1px 4px #000;pointer-events:none`;document.body.append(e);e.animate([{opacity:1},{opacity:1,offset:.7},{opacity:0}],1800).onfinish=()=>e.remove()};
  const lista=()=>$('desaf').textContent='Desafios de hoje\n'+DIA.map(([k,t,n])=>`${(feito[k]||0)>=n?'✔':'•'} ${t} (${Math.min(n,feito[k]||0)}/${n})`).join('\n');lista();
  function soma(k,v){const d=DIA.find(x=>x[0]===k);if(!d||(feito[k]||0)>=d[2])return;feito[k]=v??(feito[k]||0)+1;if(feito[k]>=d[2])nota('Desafio completo: '+d[1],'#ffd54a');try{localStorage.setItem('desafios',JSON.stringify({dia,feito}))}catch{}lista()}
@@ -18,7 +18,7 @@ export function criarArsenal(scene,S,explodir,facada){
  const reset=()=>{qtd=2;mira=corta=serie=abates=0};
  addEventListener('keydown',e=>{if(e.repeat||e.target.tagName==='INPUT')return;if(e.code==='KeyG')mira=1;if(e.code==='KeyQ')corta=1});
  addEventListener('keyup',e=>{if(e.code==='KeyG'&&mira)mira=2});addEventListener('blur',()=>mira=corta=0);
- const botoes=matchMedia('(pointer:coarse)').matches?[['Gran.',116,()=>mira=1,()=>mira&&(mira=2)],['Faca',172,()=>corta=1,()=>{}]].map(([r,y,a,b])=>{const e=document.createElement('button');e.className='t';e.textContent=r;e.hidden=true;e.style.cssText=`left:8px;top:${y}px;width:52px;height:48px;font-size:14px`;e.onpointerdown=ev=>{ev.preventDefault();e.setPointerCapture(ev.pointerId);a()};e.onpointerup=b;e.onpointercancel=()=>mira=0;document.body.append(e);return e}):[];
+ const botoes=matchMedia('(pointer:coarse)').matches?[['Gran.',116,()=>mira=1,()=>mira&&(mira=2)],['Faca',172,()=>corta=1,()=>{}]].map(([r,y,a,b])=>{const e=document.createElement('button');e.className='t';e.id=y===116?'tg':'tk';e.textContent=r;e.hidden=true;e.onpointerdown=ev=>{ev.preventDefault();e.setPointerCapture(ev.pointerId);a()};e.onpointerup=b;e.onpointercancel=()=>mira=0;document.body.append(e);return e}):[];
  // física: testa cada eixo separado; bateu, quica
  const eixo=new THREE.Vector3();
  function voar(p,v,dt,parede){v.y-=9*dt;for(const k of['x','y','z']){const d=v[k]*dt;if(!d)continue;eixo.set(0,0,0)[k]=Math.sign(d);const m=Math.abs(d)+.05;if(parede&&parede(p,eixo,m)<m){v.multiplyScalar(.75);v[k]*=-.6}else p[k]+=d}}

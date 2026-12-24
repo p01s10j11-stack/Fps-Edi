@@ -1,8 +1,9 @@
 // recursos extras: avisos, estatísticas, cenas em tempo real, animações dos NPCs e opções
 import * as THREE from 'three';
+import {ALTURA} from './config.js';
 const ler=(k,d)=>{try{return{...d,...JSON.parse(localStorage.getItem(k))}}catch{return d}},gravar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 export function criarExtras(S){
- const cfg=ler('extra',{fov:80,vol:1,cor:'#ffffff',tam:1,num:1,vib:1,cine:1}),rec=ler('recordes',{serie:0,longe:0,abates:0});
+ const cfg=ler('extra',{fov:68,vol:1,cor:'#ffffff',tam:1,num:1,vib:1,cine:1}),rec=ler('recordes',{serie:0,longe:0,abates:0});
  document.head.insertAdjacentHTML('beforeend',`<style>#ex,#ex *{pointer-events:none;color:#fff;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000}#ex>*{position:fixed}
 #eb{left:0;right:0;top:64%;text-align:center;font-size:24px!important}#ebu{left:0;right:0;top:8px;margin-top:64px;text-align:center}#ei{left:50%;top:56%;transform:translateX(-50%);white-space:nowrap}
 #eh{left:50%;top:50%;margin:-14px;width:28px;height:28px;opacity:0;font-size:28px!important;line-height:28px;text-align:center}
@@ -15,11 +16,12 @@ export function criarExtras(S){
  let fila=0;const aviso=(m,cor='#fff')=>{const e=document.createElement('div');e.textContent=m;e.style.color=cor;$('eb').append(e);e.animate([{opacity:0,scale:1.4},{opacity:1,scale:1,offset:.1},{opacity:1,offset:.75},{opacity:0}],1800).onfinish=()=>e.remove();if($('eb').children.length>3)$('eb').firstChild.remove()};
  let serie,multi,ultimo,cabecas,mortes,abates,alvoD,vida,voo,tm_,matador=-1,tMorte,folego=1,pulm=4,inicio,seg,mudo=0;
  const reset=()=>{serie=multi=ultimo=cabecas=mortes=abates=alvoD=voo=tMorte=0;vida=100;matador=-1;inicio=performance.now()};reset();
+ if(!cfg.v3){cfg.v3=1;cfg.fov=Math.min(cfg.fov,68)}
  const vib=p=>cfg.vib&&navigator.vibrate?.(p);
  const aplicar=()=>{S.volume(mudo?0:cfg.vol);const x=$('x');x.style.scale=cfg.tam;x.style.filter=cfg.cor==='#ffffff'?'':`drop-shadow(0 0 2px ${cfg.cor}) drop-shadow(0 0 2px ${cfg.cor})`;gravar('extra',cfg)};
  // opções no menu
  const faixa=(k,r,a,b,p)=>`<label>${r}<input data-e="${k}" type="range" min="${a}" max="${b}" step="${p}" value="${cfg[k]}"></label>`,marca=(k,r)=>`<label>${r}<input data-e="${k}" type="checkbox" ${cfg[k]?'checked':''}></label>`;
- const painel=document.querySelector('.painel.op');painel.insertAdjacentHTML('beforeend',faixa('fov','Campo de visão',65,100,1)+faixa('vol','Volume',0,1,.05)+faixa('tam','Tamanho da mira',.6,1.8,.1)+`<label>Cor da mira<input data-e="cor" type="color" value="${cfg.cor}"></label>`+marca('num','Números de dano')+marca('vib','Vibração')+marca('cine','Cenas de morte e retorno')+'<small>Tab placar · M mudo · H esconde HUD · F tela cheia · Shift na luneta: prender o fôlego</small>');
+ const painel=document.querySelector('.painel.op');painel.insertAdjacentHTML('beforeend',faixa('fov','Campo de visão',55,90,1)+faixa('vol','Volume',0,1,.05)+faixa('tam','Tamanho da mira',.6,1.8,.1)+`<label>Cor da mira<input data-e="cor" type="color" value="${cfg.cor}"></label>`+marca('num','Números de dano')+marca('vib','Vibração')+marca('cine','Cenas de morte e retorno')+'<small>Tab placar · M mudo · H esconde HUD · F tela cheia · Shift na luneta: prender o fôlego</small>');
  painel.addEventListener('input',e=>{const i=e.target,k=i.dataset.e;if(!k)return;cfg[k]=i.type==='checkbox'?+i.checked:i.type==='color'?i.value:+i.value;aplicar()});aplicar();
  let placar=0,semHud=0;
  addEventListener('keydown',e=>{if(e.code==='Tab'){e.preventDefault();placar=1}if(e.repeat||e.target.tagName==='INPUT')return;
@@ -74,5 +76,5 @@ export function criarExtras(S){
   if(e[4]<m.hp)m.f=1;const atira=e[7]>.45;if(atira&&!m.at)m.r=1;if(m.vy<-2&&Math.abs(vy)<.5)m.q=1;
   Object.assign(m,{x:e[0],y:e[1],z:e[2],hp:e[4],at:atira,vy});m.f*=Math.exp(-dt*7);m.r*=Math.exp(-dt*14);m.q*=Math.exp(-dt*9);
   const g=a.g;g.rotation.x+=-m.vf*.045+m.r*.07-(-dir[0]*s-dir[1]*c)*.28*m.f;g.rotation.z+=-m.vl*.07-(dir[0]*c-dir[1]*s)*.28*m.f;
-  g.position.y+=Math.sin(t*.0025+i*2)*.004;g.scale.set(.5,.5*(1-.13*m.q),.5)}
+  g.position.y+=Math.sin(t*.0025+i*2)*.004;g.scale.set(ALTURA,ALTURA*(1-.13*m.q),ALTURA)}
  return{cfg,reset,abate,quadro,respirar,anima,get voando(){return voo>.15}}}

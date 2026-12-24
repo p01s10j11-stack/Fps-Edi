@@ -34,7 +34,7 @@ export function sala(ant){
   // só o host move os NPCs
   if(key==='host'){
    for(const[g,x,y,z,yaw,fire]of d.npc||[])if(E[g]&&!dono(g)){poe(E[g],x,y,z,yaw,fire);E[g].wp=g%3;E[g].rl=0}
-   if(valendo)for(const[k,v,dn]of d.tirosNpc||[])if(E[k]&&!dono(k))acerto(k,v,dn||17,k%3,now);
+   if(valendo)for(const[k,v,dn]of d.tirosNpc||[])if(E[k]&&!dono(k))acerto(k,v,dn||14,k%3,now);
    for(const e of E){const dt=Math.min(.5,now-(e.rt||now));e.rt=now;
     if(e.hp>0&&e.hp<=25){e.chao||=now;
      const perto=e.pos&&E.some(o=>o!==e&&o.hp>25&&o.pos&&Math.hypot(o.pos[0]-e.pos[0],o.pos[2]-e.pos[2])<1.3&&Math.abs(o.pos[1]-e.pos[1])<.7);
