@@ -15,4 +15,9 @@ export function criarSons(){
  // som contínuo com volume ajustável
  function continuo(n,vol){if(!B[n])return;let l=laco[n];if(!l){if(vol<=0)return;l=laco[n]=fonte(n,0,1);l.s.loop=true;l.s.start()}l.g.gain.setTargetAtTime(vol,ac.currentTime,.2)}
  const sorteia=(n,q)=>n+(1+Math.random()*q|0);
- return{volume,eco(){},ligar,toca,em,continuo,sorteia,duracao:n=>B[n]?.duration||0}}
+ let ruido=null;
+ function tiro([n,vel,hz,grave]){if(!ac)return;toca(n,.6,vel);const t=ac.currentTime;
+  if(!ruido){ruido=ac.createBuffer(1,ac.sampleRate*.4,ac.sampleRate);const d=ruido.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(d.length*.2))}
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=ruido;f.type='lowpass';f.frequency.value=hz;g.gain.value=.35;s.connect(f).connect(g).connect(saida);s.start(t);
+  const o=ac.createOscillator(),h=ac.createGain();o.frequency.setValueAtTime(grave,t);o.frequency.exponentialRampToValueAtTime(30,t+.18);h.gain.setValueAtTime(.45,t);h.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(h).connect(saida);o.start(t);o.stop(t+.22)}
+ return{volume,tiro,eco(){},ligar,toca,em,continuo,sorteia,duracao:n=>B[n]?.duration||0}}

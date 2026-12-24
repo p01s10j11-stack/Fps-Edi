@@ -52,8 +52,9 @@ export function criarArsenal(scene,S,explodir,facada){
   if(chama>0){chama=Math.max(0,chama-dt*1.8);const k=1-chama;fogo.visible=chama>.55;fogo.scale.setScalar(.2+k*2.5);luz.opacity=chama;
    for(const s of cacos){s.m.visible=chama>0;s.v.y-=12*dt;s.m.position.addScaledVector(s.v,dt)}}
   const h=$('menu').hidden?`${icone('granada',18).repeat(qtd)||'Sem granadas'} ${botoes.length?'':'<b>G</b> &nbsp; '+icone('faca',18)+' <b>Q</b>'} ${modo?'&nbsp; '+$('modo').options[modo].text:''}`:'';if(h!==antes)info.innerHTML=antes=h}
+ const boom=onde=>{chama=1;fogo.position.copy(onde);for(const s of cacos){s.m.position.copy(onde);s.v.set(Math.random()-.5,Math.random()*.8,Math.random()-.5).multiplyScalar(9)}};
  function abate(id){const t=performance.now();abates++;serie++;if(abates%2===0)qtd=Math.min(3,qtd+1);
   soma('abates');if((feito.serie||0)<serie)soma('serie',serie);
   if(t-ultG[1]<1500&&ultG[0].includes(id))soma('granada');if(t-ultF[1]<1500&&ultF[0]===id)soma('faca');
   const r=ctx?.linha(id);if(r&&Math.hypot(r[0]-ctx.E[0],r[2]-ctx.E[2])>15)soma('longe')}
- return{quadro,abate,reset,cabeca:()=>soma('cabeca')}}
+ return{quadro,abate,boom,reset,cabeca:()=>soma('cabeca')}}

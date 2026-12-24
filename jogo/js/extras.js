@@ -16,7 +16,7 @@ export function criarExtras(S){
  let fila=0;const aviso=(m,cor='#fff')=>{const e=document.createElement('div');e.textContent=m;e.style.color=cor;$('eb').append(e);e.animate([{opacity:0,scale:1.4},{opacity:1,scale:1,offset:.1},{opacity:1,offset:.75},{opacity:0}],1800).onfinish=()=>e.remove();if($('eb').children.length>3)$('eb').firstChild.remove()};
  let serie,multi,ultimo,cabecas,mortes,abates,alvoD,vida,voo,tm_,matador=-1,tMorte,folego=1,pulm=4,inicio,seg,mudo=0;
  const reset=()=>{serie=multi=ultimo=cabecas=mortes=abates=alvoD=voo=tMorte=0;vida=100;matador=-1;inicio=performance.now()};reset();
- if(!cfg.v3){cfg.v3=1;cfg.fov=Math.min(cfg.fov,68)}
+ if(!cfg.v4){cfg.v4=1;cfg.aa=1;cfg.res=Math.max(cfg.res,85)}if(!cfg.v3){cfg.v3=1;cfg.fov=Math.min(cfg.fov,68)}
  const vib=p=>cfg.vib&&navigator.vibrate?.(p);
  const aplicar=()=>{S.volume(mudo?0:cfg.vol);const x=$('x');x.style.scale=cfg.tam;x.style.filter=cfg.cor==='#ffffff'?'':`drop-shadow(0 0 2px ${cfg.cor}) drop-shadow(0 0 2px ${cfg.cor})`;gravar('extra',cfg)};
  // opções no menu
