@@ -6,7 +6,6 @@ const EFEITOS=['Desligados','Só cor','Cor + vinheta','Borrão leve','Completos'
 const GRUPOS=[
  ['hd','Qualidade da textura',[[0,'Textura normal'],[1,'Textura HD']],2],
  ['tex','Nitidez ao longe',[[1,'Simples'],[4,'4x'],[8,'8x'],[16,'16x']],2],
- ['filtro','Filtro de cor',[[0,'Cinema'],[1,'Natural'],[2,'Vivo'],[3,'Quente'],[4,'Frio'],[5,'Suave']],2],
  ['fps','Limite de FPS',[[30,'30'],[60,'60'],[0,'Livre']],3]];
 const LIGA=[['aa','Suavizar bordas'],['ref','Reflexos'],['flash','Clarão do tiro'],['auto','Resolução automática'],['luz','Relevo Ultra'],['cont','Contador de FPS']];
 export function criarOpcoes(cfg,mudou){

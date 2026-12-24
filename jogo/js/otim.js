@@ -5,7 +5,7 @@ import * as THREE from 'three';
 export const ajuste={nivel:0}; // 0 a 2: sobe quando o aparelho não acompanha
 export const contagem={v:0,t:0,tri:0};
 export const janela={x:1,y:1}; // parte central da tela que aparece (1 = tudo; menor = luneta)
-const CEL=5,ALT=3,AREA=.6,LARG=256,PERTO=.05;
+const CEL=3,ALT=2,REG=12,AREA=.3,LARG=384,PERTO=.05;
 const semCorte=new URLSearchParams(location.search).has('semcorte');
 const blocos=[],fontes=[];
 let ocl=null,oclCaixa=null;
@@ -24,11 +24,15 @@ export function otimizar(map){
    b.i.push(...id);for(const q of v)b.caixa.expandByPoint(q);
    if(tapa&&t.set(...v).getArea()>=AREA)paredes.push({v:v.map(q=>q.toArray()).flat(),a:t.getArea()})}
   const todos=new Uint32Array(N),lista=[];let at=0;
-  for(const b of partes.values()){todos.set(b.i,at);const c=b.caixa;lista.push({ini:at,n:b.i.length,c:[c.min.x,c.min.y,c.min.z,c.max.x,c.max.y,c.max.z],caixa:c,ver:true});at+=b.i.length}
+  const regioes=new Map();
+  for(const b of partes.values()){const c=b.caixa,k=Math.floor((c.min.x+c.max.x)/2/REG)+','+Math.floor((c.min.z+c.max.z)/2/REG);if(!regioes.has(k))regioes.set(k,[]);regioes.get(k).push(b)}
+  const grupos=[];
+  for(const g_ of regioes.values()){const caixa=new THREE.Box3(),ini_=lista.length;for(const b of g_){todos.set(b.i,at);const c=b.caixa;lista.push({ini:at,n:b.i.length,c:[c.min.x,c.min.y,c.min.z,c.max.x,c.max.y,c.max.z],caixa:c,ver:true});at+=b.i.length;caixa.union(c)}
+   grupos.push({ini:ini_,fim:lista.length,caixa,c:[...caixa.min.toArray(),...caixa.max.toArray()]})}
   const ng=new THREE.BufferGeometry();for(const k in g.attributes)ng.setAttribute(k,g.attributes[k]);
   const ind=new THREE.BufferAttribute(todos.slice(),1);ind.setUsage(THREE.DynamicDrawUsage);ng.setIndex(ind);
   ng.boundingBox=new THREE.Box3().setFromBufferAttribute(p);ng.boundingSphere=ng.boundingBox.getBoundingSphere(new THREE.Sphere());
-  o.geometry=ng;o.frustumCulled=false;fontes.push({o,ind,todos,lista});blocos.push(...lista)}
+  o.geometry=ng;o.frustumCulled=false;fontes.push({o,ind,todos,lista,grupos});blocos.push(...lista)}
  // paredes agrupadas por região: as maiores primeiro
  paredes.sort((a,b)=>b.a-a.a);
  ocl=new Float32Array(paredes.length*9);oclCaixa=new Float32Array(paredes.length*4);
@@ -56,8 +60,8 @@ function triangulo(x0,y0,w0,x1,y1,w1,x2,y2,w2){
 
 function paredes(cam){
  prof.fill(0);const n=oclCaixa.length/4,cx=cam.position.x,cy=cam.position.y,cz=cam.position.z;let feitos=0;
- for(let i=0;i<n&&feitos<2600;i++){const x=oclCaixa[i*4],y=oclCaixa[i*4+1],z=oclCaixa[i*4+2],area=oclCaixa[i*4+3];
-  const d=(x-cx)**2+(y-cy)**2+(z-cz)**2;if(area<d*.0012)continue; // pequena demais na tela
+ for(let i=0;i<n&&feitos<4000;i++){const x=oclCaixa[i*4],y=oclCaixa[i*4+1],z=oclCaixa[i*4+2],area=oclCaixa[i*4+3];
+  const d=(x-cx)**2+(y-cy)**2+(z-cz)**2;if(area<d*.0008)continue; // pequena demais na tela
   const r=Math.sqrt(area)*1.6,w=M[3]*x+M[7]*y+M[11]*z+M[15];if(w<-r)continue;
   const sx=M[0]*x+M[4]*y+M[8]*z+M[12],sy=M[1]*x+M[5]*y+M[9]*z+M[13],m=w+r*2.5;if(sx>m||sx<-m||sy>m||sy<-m)continue;
   feitos++;
@@ -93,7 +97,8 @@ export function visiveis(R,cam,tudo){
  if(!semCorte&&!tudo)paredes(cam);else prof.fill(0);
  contagem.v=contagem.tri=0;
  for(const f of fontes){let mudou=false;
-  for(const b of f.lista){const ver=semCorte||tudo||(campo.intersectsBox(b.caixa)&&aparece(b.c));if(ver!==b.ver){b.ver=ver;mudou=true}if(ver)contagem.v++}
+  for(const g of f.grupos){const dentro=semCorte||tudo||(campo.intersectsBox(g.caixa)&&aparece(g.c));
+   for(let i=g.ini;i<g.fim;i++){const b=f.lista[i],ver=semCorte||tudo||(dentro&&campo.intersectsBox(b.caixa)&&aparece(b.c));if(ver!==b.ver){b.ver=ver;mudou=true}if(ver)contagem.v++}}
   if(mudou){const a=f.ind.array;let n=0;
    for(const b of f.lista)if(b.ver){a.set(f.todos.subarray(b.ini,b.ini+b.n),n);n+=b.n}
    f.n=n;f.o.visible=n>0;f.o.geometry.setDrawRange(0,n);

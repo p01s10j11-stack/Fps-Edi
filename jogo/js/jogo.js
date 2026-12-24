@@ -28,17 +28,21 @@ const S=criarSons(),trilha=criarTrilha(),podio=criarPodio(),rotulos=criarNomes()
 let nick='';try{nick=localStorage.getItem('nick')||''}catch{}
 const inicia=()=>{try{ac??=new AudioContext();ac.resume();S.ligar(ac);trilha.ligar(ac)}catch{}};addEventListener('pointerdown',inicia);
 let yawS=0,apertou=0,miraS=0,faseS=0,bate=0,girou=0,cansaco=0,vidaS=100,recS=0;const passoS=[0,0,0,0,0,0,0,0],antes=[],fogoS=[0,0,0,0,0,0,0,0],vivoS=[];
-let ac;const sons=new Map(),som=(dur,freq,vol)=>{if(!ac)return;let b=sons.get(dur);if(!b){const n=ac.sampleRate*dur|0;sons.set(dur,b=ac.createBuffer(1,n,ac.sampleRate));const d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**3}const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=freq;g.gain.value=vol;s.connect(f).connect(g).connect(ac.destination);s.start()};
+let ac;
 let passada=0,balX=0,balY=0,corre=0,ar=0;
 const $=id=>document.getElementById(id);
 const movel=matchMedia('(pointer:coarse)').matches;
 let cfg={filtro:0,cont:1,...PRE[movel?0:1]};try{Object.assign(cfg,JSON.parse(localStorage.getItem('gfx5')))}catch{}
 if(seguro)Object.assign(cfg,{hd:0,ref:0,aa:0,ef:0,filtro:1,res:65,luz:0,tex:1});
-const R=new THREE.WebGPURenderer({antialias:!!cfg.aa,powerPreference:'high-performance',forceWebGL:seguro||location.search.includes('webgl')||(movel&&!location.search.includes('webgpu'))});await R.init();R.toneMapping=THREE.NeutralToneMapping;
+let gpu=false;try{if(!seguro&&!location.search.includes('webgl')&&!sessionStorage.getItem('semgpu'))gpu=!!await navigator.gpu?.requestAdapter({powerPreference:'high-performance'})}catch{}
+const criaR=async w=>{const r=new THREE.WebGPURenderer({antialias:!!cfg.aa,powerPreference:'high-performance',forceWebGL:w});await r.init();return r};
+let R;try{R=await criaR(!gpu)}catch(e){console.warn('WebGPU falhou, usando WebGL',e);R=await criaR(true)}
+const API=R.backend.isWebGPUBackend?'WebGPU':'WebGL';
+R.toneMapping=THREE.NeutralToneMapping;
 let PMAX=cfg.res/100,escala=PMAX;R.setPixelRatio(escala);R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.02,200);cam.rotation.order='YXZ';
 onresize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};
-const cine=criarCinema(R,scene,cam),desenha=()=>{if(movel)return R.render(scene,cam);try{cine.render(cfg.ef,cfg.filtro)}catch(e){console.warn(e);cfg.ef=0;cfg.filtro=1;R.setRenderTarget(null);R.render(scene,cam)}};let capsulas=null,mola=0,molaV=0,trauma=0,hpAntes=100,yawA=0,pitchA=0;
+const cine=criarCinema(R,scene,cam),desenha=()=>{if(location.search.includes('semfiltro'))return R.render(scene,cam);try{cine.render(cfg.ef,cfg.filtro)}catch(e){console.warn(e);cfg.ef=0;cfg.filtro=1;R.setRenderTarget(null);R.render(scene,cam)}};let capsulas=null,mola=0,molaV=0,trauma=0,hpAntes=100,yawA=0,pitchA=0;
 const motor=WebAssembly.instantiateStreaming(fetch('motor/engine.wasm?v=5'));
 const ceu=await new THREE.TextureLoader().loadAsync('luz/ceu.webp');ceu.mapping=THREE.EquirectangularReflectionMapping;ceu.colorSpace=THREE.SRGBColorSpace;scene.background=ceu;
 const light=()=>new THREE.HemisphereLight(0xdfeaff,0x6a5a48,1.5);scene.add(light());
@@ -53,7 +57,7 @@ const forcar=+new URLSearchParams(location.search).get('assar');
 try{MeshoptDecoder.useWorkers(Math.max(1,Math.min(4,(navigator.hardwareConcurrency||4)-1)))}catch{}
 const texs=[],gl=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);const andamento=etapa;gl.loadAsync=async url=>gl.parseAsync(await baixa(url),'modelos/');let ready=false,queued=false,mixer,acts={},box;
 const loading=(async()=>{
- const map=andamento((await gl.loadAsync(`modelos/mapa.glb`)).scene);const S=.45;map.scale.setScalar(S);map.position.y=.25*S;map.traverse(o=>{const m=o.material;if(!m)return;m.side=THREE.DoubleSide;m.metalness=0;if(m.map){m.map.anisotropy=cfg.tex;texs.push(m.map)}});scene.add(map);map.updateMatrixWorld(true);const troca=new Map();map.traverse(o=>{const m=o.material;if(!m||m.isMeshBasicMaterial)return;let n=troca.get(m);
+ const map=andamento((await gl.loadAsync(`modelos/mapa.glb`)).scene);const S=.45;map.scale.setScalar(S);map.position.y=.25*S;map.traverse(o=>{const m=o.material;if(!m)return;m.side=m.transparent||m.alphaTest||/tree|bench|lambert1/i.test(m.name)||location.search.includes('duasfaces')?THREE.DoubleSide:THREE.FrontSide;m.metalness=0;if(m.map){m.map.anisotropy=cfg.tex;texs.push(m.map)}});scene.add(map);map.updateMatrixWorld(true);const troca=new Map();map.traverse(o=>{const m=o.material;if(!m||m.isMeshBasicMaterial)return;let n=troca.get(m);
   if(!n){n=new THREE.MeshLambertMaterial({name:m.name,map:m.map,color:m.color,side:m.side,alphaTest:m.alphaTest,transparent:m.transparent,opacity:m.opacity,vertexColors:m.vertexColors,normalMap:movel?null:m.normalMap,emissive:m.emissive,emissiveMap:m.emissiveMap,aoMap:m.aoMap});if(m.map)n.colorNode=corComClarao;troca.set(m,n)}o.material=n});map.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false});
  const T=F(W.tris(),2600000),v=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],e=new THREE.Triangle();let n=0;
  map.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,I=o.geometry.index,N=I?I.count:p.count;for(let i=0;i<N&&n<2599990;i+=3){v.forEach((q,j)=>q.fromBufferAttribute(p,I?I.getX(i+j):i+j).applyMatrix4(o.matrixWorld));if(e.set(...v).getArea()<.01)continue;for(const q of v){T[n++]=q.x;T[n++]=q.y;T[n++]=q.z}}});
@@ -126,7 +130,7 @@ $('recarregar').onclick=()=>{guardar();location.reload()};
 function guardar(){if(!play||ents[4]<=0)return;try{sessionStorage.setItem('pos',JSON.stringify({t:Date.now(),p:[ents[0],ents[1],ents[2]],yaw,pitch,qual}))}catch{}}
 function retomar(){try{const s=JSON.parse(sessionStorage.getItem('pos'));sessionStorage.removeItem('pos');if(!s||Date.now()-s.t>120000||!s.p.every(Number.isFinite))return;ents.set(s.p,0);yaw=s.yaw;pitch=s.pitch;[px,py,pz]=s.p;camY=s.p[1];equipar(s.qual)}catch{}}
 addEventListener('pagehide',guardar);addEventListener('visibilitychange',()=>document.hidden&&guardar());setInterval(guardar,1000);
-aplicar();
+cfg.filtro=0;aplicar();
 // no celular cada botão só aparece quando serve para alguma coisa
 const botoes=(vivo,pode)=>{for(const i of['tf','tf2','ta','tj','tw','pad','zona','tr']){const e=$(i),off=!(i==='tr'?vivo&&pode:vivo);if(e.classList.contains('off')===off)continue;e.classList.toggle('off',off);if(off){if(i==='tr')reload=0;else if(i==='tj')jump=0;else if(i==='tf'||i==='tf2')fire=0;else if(i==='ta'){aiming=0;e.classList.remove('on')}else if(i==='zona')solta()}}};
 const travar=()=>{try{R.domElement.requestPointerLock()?.catch?.(()=>{})}catch{}};
@@ -198,7 +202,7 @@ let visto=0,delay=0,shown=0,pending=false,quadros=0,soma=0,ultimo=0,hud=0;
 const measure=start=>{if(pending||quadros%30)return;pending=true;const done=()=>{delay=performance.now()-start;pending=false};
  const dev=R.backend.device,g=R.backend.gl;if(dev)dev.queue.onSubmittedWorkDone().then(done);else{const s=g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE,0);g.flush();const poll=()=>{if(g.getSyncParameter(s,g.SYNC_STATUS)===g.SIGNALED){g.deleteSync(s);done()}else setTimeout(poll,4)};setTimeout(poll,4)}};
 const ritmo=t=>{if(ultimo){soma+=t-ultimo;quadros++}ultimo=t;if(t-shown<1000||!quadros)return;shown=t;const ms=soma/quadros;soma=0;quadros=0;
- $('fps').textContent=`${Math.round(1000/ms)} FPS · ${delay.toFixed(0)} ms · ${Math.round(escala*100)}% · blocos ${contagem.v}/${contagem.t}`;
+ $('fps').textContent=`${Math.round(1000/ms)} FPS · ${API} · ${delay.toFixed(0)} ms · ${Math.round(escala*100)}% · blocos ${contagem.v}/${contagem.t}`;
  if(!play)return;const alvo=cfg.fps?Math.min(periodo(),cfg.fps===30?33.4:16.7):16.7;
  lentos=ms>alvo*1.15?lentos+1:0;bons=ms<alvo*1.05?bons+1:0;let nova=cfg.auto?escala:PMAX;
  // o detalhe ao longe se ajusta sempre; a resolução só se a opção estiver ligada, e por último
@@ -218,6 +222,7 @@ let falhas=0;const laco=t=>{if(assando||!quadro(t,!play?30:cfg.fps))return;if(!p
  const final=ph===2&&G[1]<=24?1:0,batida=trilha.passo(ph,G[1])*(final?1:.35);if(shot)trilha.abaixa();impacto*=Math.exp(-dt*5);
  // sons de dano, morte, inimigos, virada, cansaço e ambiente
  {const v=E[4],jogando=ph===2;
+  if(ph!==faseM){if(ph===1||(ph===2&&faseM!==1))S.toca('comeco',.7);if(ph===3)S.toca('fim',.8);faseM=ph}
   if(jogando&&v<vidaS){S.toca('levou',.6);S.toca(S.sorteia('dano',3),.8,1,.05);if(v<=0)S.toca('morte',1,1,.15)}vidaS=v;
   for(let j=1;j<8;j++){const e=j*8,f=E[e+7]>.45&&E[e+4]>0?1:0,d=Math.hypot(E[e]-E[0],E[e+2]-E[2]);if(f&&!fogoS[j]){S.em('tiro_longe',E[e],E[e+2],E,yaw,1.6,.95+Math.random()*.1);if(d<7&&Math.random()<.35)S.toca('zunido',.25,.9+Math.random()*.3,.04)}fogoS[j]=f;
    // passos dos outros, de onde eles estão
@@ -233,17 +238,17 @@ let falhas=0;const laco=t=>{if(assando||!quadro(t,!play?30:cfg.fps))return;if(!p
   bate-=dt;if(jogando&&v>0&&v<35&&bate<=0){S.toca('coracao',.8);bate=.55+v/70}}
  // bots mais espertos e aviso de acerto (som e mira pulsando)
  if(ph===2){reforco?.(dt,E,npcs,true);tirosDosNpcs()}
- if(hit){S.toca('acerto',.8)||som(.05,3500,.35);$('x').animate([{scale:2,filter:'drop-shadow(0 0 4px red)'},{scale:1}],140)}
+ if(hit){S.toca('acerto',.8);$('x').animate([{scale:2,filter:'drop-shadow(0 0 4px red)'},{scale:1}],140)}
  const sniper=qual===2,quer=aiming&&rl<=0&&E[4]>0?1:0;
  mira=Math.max(0,Math.min(1,mira+(quer?dt/(sniper?.55:.2):-dt/(sniper?.3:.16))));aim=suave(0,1,mira);lente=sniper?suave(.78,1,mira):0;if(hit)hits.push([slots[hit],ARMAS[qual].dano]);if(shot){shotFlag=1;kick+=.007}
  const vx=(E[0]-px)/dt,vz=(E[2]-pz)/dt,vy=(E[1]-py)/dt;px=E[0];py=E[1];pz=E[2];
  const sp=E[4]>0?Math.min(9,Math.hypot(vx,vz)):0,lat=Math.max(-8,Math.min(8,vx*Math.cos(yaw)-vz*Math.sin(yaw))),ease=r=>1-Math.exp(-dt*r);
  speed+=(sp-speed)*ease(10);if(vyS<-6&&Math.abs(vy)<.5&&E[4]>0){queda=Math.min(100,Math.round((-vyS-6)*14));ferido=1;trauma=1}
- if(vyS<-3&&Math.abs(vy)<.5){molaV-=Math.min(1.6,-vyS*.28);S.toca(S.sorteia('passo',3),1,.7)||som(.18,300,.5)}
+ if(vyS<-3&&Math.abs(vy)<.5){molaV-=Math.min(1.6,-vyS*.28);S.toca(S.sorteia('passo',3),1,.7)}
  if(vyS<.5&&vy>2&&E[4]>0)S.toca(S.sorteia('passo',3),.7,1.35);ar+=((Math.abs(vy)>1.5?1:0)-ar)*ease(10);corre+=((run&&speed>2.4?1:0)-corre)*ease(7);vyS=vy;molaV+=(-140*mola-15*molaV)*dt;mola+=molaV*dt;const dip=-mola*4;
  if(E[4]<hpAntes&&E[4]>0)ferido=1;if(E[4]<hpAntes&&E[4]>0)trauma=Math.min(1,trauma+(hpAntes-E[4])/40);hpAntes=E[4];trauma=Math.max(0,trauma-dt*1.8);kick*=Math.exp(-dt*12);
  bob+=dt*speed*1.9;const amp=Math.min(1,speed/2.5)*cm*(1-.8*aim);
- const p=Math.floor((bob*2+1.571)/6.283);if(p!==passada){passada=p;if(speed>.75&&ar<.5)S.toca(S.sorteia('passo',3),.35+.4*corre,.95+Math.random()*.1+.08*corre)||som(.09,corre>.5?900:600,.12+.12*corre)}
+ const p=Math.floor((bob*2+1.571)/6.283);if(p!==passada){passada=p;if(speed>.75&&ar<.5)S.toca(S.sorteia('passo',3),.35+.4*corre,.95+Math.random()*.1+.08*corre)}
  roll+=((-lat*.0045-Math.max(-.012,Math.min(.012,turn/dt*.003)))*cm*(1-aim)-roll)*ease(8);turn=0;
  fov+=((80-25*aim)*(1-lente)+114.6*Math.atan(.839/zoom)*lente+(speed*.35+corre*11+batida*2.2-impacto*6)*cm*(1-aim)-fov)*ease(12);if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
  camY=Math.abs(E[1]-camY)>.6?E[1]:camY+(E[1]-camY)*ease(18);cam.position.set(E[0],camY+(E[4]>0?.8:.15)+Math.sin(bob*2)*(.022+.028*corre)*amp-dip*.17*cm,E[2]);const lado=Math.sin(bob)*(.016+.016*corre)*amp;cam.position.x+=Math.cos(yaw)*lado;cam.position.z-=Math.sin(yaw)*lado;const T=t*.001,treme=trauma*trauma*cm,solto=cm*(1-.85*aim);
@@ -276,8 +281,8 @@ let falhas=0;const laco=t=>{if(assando||!quadro(t,!play?30:cfg.fps))return;if(!p
   if(dead){if(eraVivo[i]){eraVivo[i]=false;const dx=e[0]-E[0],dz=e[2]-E[2],l=Math.hypot(dx,dz)||1;fisica?.morrer(o.g,dx/l,dz/l)}continue}eraVivo[i]=true;
   const movendo=Math.hypot(e[0]-o.x,e[2]-o.z)>.003;if(movendo)o.w+=dt*14;o.x=e[0];o.z=e[2];
   bola.center.set(e[0],e[1]+.5,e[2]);if(Math.hypot(e[0]-E[0],e[2]-E[2])>=cfg.dist||!campo.intersectsSphere(bola))continue;
-  if(!dead)porSombra(o.s,o.c,e);
   const cx=caixaP;cx[0]=e[0]-.4;cx[1]=e[1];cx[2]=e[2]-.4;cx[3]=e[0]+.4;cx[4]=e[1]+1.05;cx[5]=e[2]+.4;if(!aparece(cx))continue;
+  porSombra(o.s,o.c,e);
   
   const d=Math.hypot(e[0]-E[0],e[2]-E[2]);if(d>(movel?10-ajuste.nivel:16)&&!dead){impostores.mostrar(o.far,o.c,e,cam.position);continue}
   if(!dead)rotulos.mostra(i,name(i),e,cam,camera3?.parede);
@@ -290,14 +295,14 @@ let falhas=0;const laco=t=>{if(assando||!quadro(t,!play?30:cfg.fps))return;if(!p
   if(atras&&!morto)porSombra(eu.s,meu%3,E);
   eu.g.position.set(E[0],E[1]+(morto?.1:0),E[2]);eu.g.rotation.set(morto?1.55:0,yaw,0,'YXZ');eu.andar(morto?null:[E[0],E[1],E[2],yaw]);eu.anima(dt,qual,movendo,shot?1:0,rl>0?1:0)}
  {const vivos_=[];for(let i=0;i<8;i++){const l=i?linhas[i]:E;if(l[4]>0)vivos_.push(l)}
-  fisica?.arrastar((keys.KeyE|arrasta)&&E[4]>0,E[0],E[1],E[2],yaw);fisica?.passo(dt,vivos_)}
+  fisica?.arrastar((keys.KeyE|arrasta)&&E[4]>0,E[0],E[1],E[2],yaw);fisica?.passo(dt,vivos_,aparece)}
  // morte em 1ª pessoa: a visão cai junto com a cabeça
  if(E[4]<=0&&morto_&&!atras){tMorte+=dt;const P=morto_.P,k=Math.min(1,tMorte*1.6);cam.position.set(P[6],P[7]+.07,P[8]);cam.rotation.set(pitch*(1-k)+.25*k,yaw,1.15*k*k);cam.updateMatrixWorld();visiveis(R,cam)}
- capsulas?.passo(dt);if(shot&&!atras&&lente<.5)capsulas?.solta(cam,E[1]+.008,[.22,.34,.4][qual]);
+ capsulas?.passo(dt,w=>S.toca(w===1?'cartucho':S.sorteia('capsula',2),.35,w===2?.8:.92+Math.random()*.16),aparece);if(shot&&!atras&&lente<.5)capsulas?.solta(cam,E[1]+.008,qual);
  if(A){const{acts,mixer}=A,some=()=>acts.fogo.isRunning()||acts.recarga.isRunning();
- if(shot){acts.recarga.stop();acts.fogo.reset().play();S.toca(qual===0?'tiro_pistola':'tiro_saiga',.7,qual===2?.72:1)||som(.22,ARMAS[qual].som,.55);if(!hit){S.toca('parede',.2,.9+Math.random()*.2,.08);if(Math.random()<.2)S.toca('zunido',.15,1.2,.1)}
+ if(shot){acts.recarga.stop();acts.fogo.reset().play();S.toca(qual===0?'tiro_pistola':'tiro_saiga',.7,qual===2?.72:1);if(!hit){S.toca('parede',.2,.9+Math.random()*.2,.08);if(Math.random()<.2)S.toca('zunido',.15,1.2,.1)}
   // o que cai no chão depois do tiro
-  S.toca(qual===1?'cartucho':S.sorteia('capsula',2),.35,.92+Math.random()*.16,qual===2?.95:.42);if(qual===2)S.toca('ferrolho',.6,1,.35)}if(rl>0&&!wasReload){acts.fogo.stop();acts.recarga.reset().setDuration(ARMAS[qual].rec).play();S.toca('pente',.5,1,ARMAS[qual].rec*.3);const n=['rec_pistola','rec_saiga','rec_sniper'][qual];S.toca(n,.8,Math.max(.75,Math.min(1.25,S.duracao(n)/ARMAS[qual].rec)))}wasReload=rl>0;
+  if(qual===2)S.toca('ferrolho',.6,1,.35)}if(rl>0&&!wasReload){acts.fogo.stop();acts.recarga.reset().setDuration(ARMAS[qual].rec).play();S.toca('pente',.5,1,ARMAS[qual].rec*.3);const n=['rec_pistola','rec_saiga','rec_sniper'][qual];S.toca(n,.8,Math.max(.75,Math.min(1.25,S.duracao(n)/ARMAS[qual].rec)))}wasReload=rl>0;
  const anda=speed>.75&&ar<.5;if(some()){acts.parado.stop();acts.andar.stop()}else{const q=anda?acts.andar:acts.parado,o=anda?acts.parado:acts.andar;if(!q.isRunning()){o.fadeOut(.15);q.reset().fadeIn(.15).play()}}mixer.update(dt)}
  const vivos=[1,2,3,4,5,6,7];
  const rival=vivos.reduce((r,i)=>r===null||E[i*8+5]>E[r*8+5]?i:r,null);
@@ -318,6 +323,6 @@ let falhas=0;const laco=t=>{if(assando||!quadro(t,!play?30:cfg.fps))return;if(!p
  if(cena){janela.x=janela.y=1;visiveis(R,cam)}desenha();measure(start)};
 R.setAnimationLoop(t=>{try{laco(t)}catch(e){console.error(e);if(falhas++<3)$('fps').textContent='Erro: '+String(e.message||e).slice(0,120)}});
 // a placa de vídeo caiu: reabre no modo seguro
-R.backend.device?.addEventListener('uncapturederror',e=>{console.error(e.error.message);if(!seguro){try{sessionStorage.setItem('carregando','1')}catch{}location.reload()}});
-R.backend.device?.lost.then(i=>{if(i.reason==='destroyed')return;try{sessionStorage.setItem('carregando','1')}catch{}location.reload()});
+R.backend.device?.addEventListener('uncapturederror',e=>{console.error(e.error.message);if(!seguro){try{sessionStorage.setItem('semgpu','1');sessionStorage.removeItem('carregando')}catch{}location.reload()}});
+R.backend.device?.lost.then(i=>{if(i.reason==='destroyed')return;try{sessionStorage.setItem('semgpu','1')}catch{}location.reload()});
 R.domElement.addEventListener('webglcontextlost',()=>{try{sessionStorage.setItem('carregando','1')}catch{}location.reload()});

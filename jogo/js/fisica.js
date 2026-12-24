@@ -11,7 +11,7 @@ export function criarFisica(scene,parede){
  const base=(P)=>{const x=V().set(P[30]-P[27],P[31]-P[28],P[32]-P[29]).normalize(),y=V().set(P[3]-P[0],P[4]-P[1],P[5]-P[2]).normalize();x.addScaledVector(y,-x.dot(y)).normalize();return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,V().crossVectors(x,y)))};
  function remover(c){scene.remove(c.g);const i=corpos.indexOf(c);if(i>=0)corpos.splice(i,1);if(pego?.c===c)pego=null}
  function morrer(fonte,dx,dz,semCabeca){
-  const g=clone(fonte);g.visible=true;g.traverse(m=>{if(/^arma\d/.test(m.name))m.visible=false;if(m.isMesh)m.frustumCulled=false});scene.add(g);g.updateMatrixWorld(true);
+  const g=clone(fonte);g.visible=true;g.traverse(m=>{if(/^arma\d/.test(m.name))m.visible=false;if(m.isMesh)m.frustumCulled=false});scene.add(g);g.updateMatrixWorld(true);const um=g.updateMatrixWorld;g.updateMatrixWorld=f=>{if(g.visible)um.call(g,f)};
   const bra=[/L_UpperArm|arm_upper_L_\d/i,/R_UpperArm|arm_upper_R_\d/i].map(r=>acha(g,r)),ante=[/L_Forearm|arm_lower_L_\d/i,/R_Forearm|arm_lower_R_\d/i].map(r=>acha(g,r)),mao=[/L_Hand|^hand_L/i,/R_Hand|^hand_R/i].map(r=>acha(g,r)),
    coxa=[/L_Thigh|leg_upper_L/i,/R_Thigh|leg_upper_R/i].map(r=>acha(g,r)),can=[/L_Calf|leg_lower_L/i,/R_Calf|leg_lower_R/i].map(r=>acha(g,r)),pe=can.map(c=>c&&(c.children.find(x=>/foot|ankle/i.test(x.name))||c.children.find(x=>x.isBone))),cab=acha(g,/head/i);
   if([...bra,...ante,...mao,...coxa,...can,...pe,cab].some(x=>!x)){scene.remove(g);return null}
@@ -47,8 +47,11 @@ export function criarFisica(scene,parede){
   for(const[x,f,i,j]of c.seg)mirar(x,f,d.fromArray(P,j*3).sub(o.fromArray(P,i*3)))}
  // quem encosta empurra
  function empurrar(c,p){const{P}=c;for(let i=0;i<N;i++){const k=i*3,dx=P[k]-p[0],dz=P[k+2]-p[2],r=Math.hypot(dx,dz);if(r<.17&&r>1e-4&&P[k+1]>p[1]-.1&&P[k+1]<p[1]+.5){const f=(.17-r)/r*.5;P[k]+=dx*f;P[k+2]+=dz*f;c.quieto=0}}}
- function passo(dt,vivos){resto=Math.min(.05,resto+dt);const h=1/60;let n=0;while(resto>=h){resto-=h;n++}
+ const cx=new Float32Array(6);
+ function passo(dt,vivos,ver){resto=Math.min(.05,resto+dt);const h=1/60;let n=0;while(resto>=h){resto-=h;n++}
   for(let i=corpos.length-1;i>=0;i--){const c=corpos[i];if((c.idade+=dt)>25){remover(c);continue}
+   const P=c.P;cx[0]=P[0]-.7;cx[1]=P[1]-.3;cx[2]=P[2]-.7;cx[3]=P[0]+.7;cx[4]=P[1]+.7;cx[5]=P[2]+.7;
+   c.g.visible=!ver||ver(cx);if(!c.g.visible)continue;
    for(const p of vivos)empurrar(c,p);
    if(c.quieto>1||!n)continue;for(let k=0;k<n;k++)passoFixo(c,h);vestir(c)}}
  function maisPerto(x,z){let r=null,m=.7;for(const c of corpos)for(let i=0;i<N;i++){const l=Math.hypot(c.P[i*3]-x,c.P[i*3+2]-z);if(l<m){m=l;r={c,i}}}return r}
