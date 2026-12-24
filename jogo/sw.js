@@ -11,17 +11,14 @@ async function responder(req){
   return r}
  catch(e){if(salvo)return salvo;throw e}}
 self.onfetch=e=>{const r=e.request,u=new URL(r.url);if(r.method==='GET'&&(u.origin===location.origin||u.host==='cdn.jsdelivr.net'))e.respondWith(responder(r))};
-// compara o que está salvo no aparelho com o servidor e baixa só o que mudou
-async function ver(){const c=await caches.open(NOME),novos=[];let mudou=false;
- await Promise.all((await c.keys()).map(async q=>{const u=new URL(q.url);if(u.origin!==location.origin)return;
-  const s=await c.match(q),h=await fetch(q.url,{method:'HEAD',cache:'no-store'});if(!h.ok||marca(h)===marca(s))return;
-  const pesado=PESADO.test(u.pathname),n=h.headers.get('content-length');
-  if(pesado&&n&&n===s.headers.get('content-length'))return;
-  const r=await fetch(q.url,{cache:'reload'});if(r.status!==200)throw Error(q.url);
-  if(!pesado){const[a,b]=await Promise.all([r.clone().text(),s.text()]);if(a!==b)mudou=true}else mudou=true;
-  novos.push([q,r])}));
- // só troca depois que tudo baixou, para nunca misturar versões
- for(const[q,r]of novos)await c.put(q,r);
- return mudou}
+// compara pela lista de versões (arquivos.json) e baixa só o que mudou; sem mudança, é um único pedido
+const resumo=async r=>[...new Uint8Array(await crypto.subtle.digest('SHA-1',await r.arrayBuffer()))].slice(0,6).map(b=>b.toString(16).padStart(2,'0')).join('');
+async function ver(){const c=await caches.open(NOME),url=new URL('arquivos.json',registration.scope).href,r=await fetch(url,{cache:'no-store'});if(!r.ok)return false;
+ const novo=await r.clone().json(),salvo=await c.match(url),antigo=salvo?await salvo.json():{},trocas=[];
+ for(const q of await c.keys()){const p=q.url.split('?')[0].slice(registration.scope.length)||'index.html',h=novo[p];
+  if(!h||antigo[p]===h||await resumo(await c.match(q))===h)continue;
+  const n=await fetch(q.url,{cache:'reload'});if(n.status!==200)throw Error(q.url);trocas.push([q,n])}
+ // só troca depois que tudo baixou
+ for(const[q,n]of trocas)await c.put(q,n);await c.put(url,r);return trocas.length>0}
 let vendo=null;
 self.onmessage=e=>e.waitUntil((vendo??=ver().catch(()=>false).finally(()=>vendo=null)).then(m=>m&&e.source.postMessage('novo')));

@@ -1,0 +1,17 @@
+name: Lista de versoes
+on:
+  push:
+    paths: ['jogo/**', '!jogo/arquivos.json']
+permissions:
+  contents: write
+jobs:
+  versao:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 fonte/versao.py
+          git config user.name versao
+          git config user.email versao@users.noreply.github.com
+          git add jogo/arquivos.json
+          git diff --cached --quiet || (git commit -m "Atualiza a lista de versoes" && git push)
