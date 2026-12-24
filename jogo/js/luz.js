@@ -59,6 +59,6 @@ export async function criarLuz(map){
   tex=texture(t,attribute('lmuv','vec2'));
   map.traverse(o=>{if(!o.isMesh||!originais.has(o.material))return;const m=o.material;let b=novos.get(m);
    if(!b){b=new THREE.MeshBasicNodeMaterial({name:m.name,map:m.map,color:m.color,side:m.side,alphaTest:m.alphaTest});b.lights=false;b.userData.orig=m.userData.orig;
-    const l=originais.get(m)?tex.rgb:attribute('vluz','vec4').rgb;b.colorNode=materialColor.mul(l.mul(l).mul(2));novos.set(m,b);originais.set(b,originais.get(m))}
+    const l=originais.get(m)?tex.rgb:attribute('vluz','vec4').rgb;b.colorNode=materialColor.mul(l.mul(l).mul(1.8).add(.14)); /* piso de luz: sombra nunca vira preto */novos.set(m,b);originais.set(b,originais.get(m))}
    o.material=b})}
  return{assar,aplicar,ler:()=>tenta(banco('readonly',s=>s.get('mapa3')))}}

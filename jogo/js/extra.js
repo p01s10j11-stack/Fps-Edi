@@ -23,9 +23,6 @@ const chao=new THREE.PlaneGeometry(1,1);{const p=chao.attributes.position,uv=cha
  for(let i=0;i<4;i++){v.set(0,.45,0).addScaledVector(r,(uv.getX(i)*2-1)*H).addScaledVector(u,(uv.getY(i)*2-1)*H);v.addScaledVector(SOL,-v.y/SOL.y);p.setXYZ(i,v.x,.02,v.z)}chao.computeBoundingSphere()}
 export const sombra=cena=>{const m=new THREE.Mesh(chao);m.visible=false;cena.add(m);return m};
 export function porSombra(m,c,e){if(!sombras[c])return;m.material=sombras[c][((Math.round(e[3]/(Math.PI*2)*N)%N)+N)%N];m.position.set(e[0],e[1],e[2]);m.visible=true}
-// caixa invisível: a GPU informa se o personagem está atrás de parede
-const caixa=new THREE.BoxGeometry(.6,1,.6),nada=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
-export function oclusor(cena){const m=new THREE.Mesh(caixa,nada);m.occlusionTest=true;m.renderOrder=10;m.visible=false;cena.add(m);return m}
 // braços do personagem escolhido seguindo as mãos da animação da arma
 const RE={b:[/L_UpperArm|arm_upper_L_\d/i,/R_UpperArm|arm_upper_R_\d/i],a:[/L_Forearm|arm_lower_L_\d/i,/R_Forearm|arm_lower_R_\d/i],m:[/L_Hand|^hand_L/i,/R_Hand|^hand_R/i]};
 const acha=(c,re)=>{let r;c.traverse(o=>{if(!r&&o.isBone&&re.test(o.name))r=o});return r};

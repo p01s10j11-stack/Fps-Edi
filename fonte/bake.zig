@@ -135,12 +135,22 @@ fn hemi(n: V) V {
     return norm(n + V{ r * @cos(a), r * @sin(a), z });
 }
 const REBOTES = 3; // o 4º somava quase nada
+// quanto o ponto "enxerga" para um lado (0 = enfiado na parede, 1 = aberto)
+fn aberto(p: V, n: V) f32 {
+    var soma: f32 = 0;
+    for (0..12) |_| { if (trace(p + mul(n, 0.012), hemi(n), false).t > 2.5) soma += 1; }
+    return soma / 12;
+}
 export fn bake(count: u32, rays: u32, first: u32) void {
     for (0..count) |s| {
         seed = (first + @as(u32, @intCast(s))) *% 2654435761 | 1;
         const e = io + s * 6;
-        const n = norm(.{ e[3], e[4], e[5] });
-        const p = V{ e[0], e[1], e[2] } + mul(n, 0.01);
+        var n = norm(.{ e[3], e[4], e[5] });
+        const q = V{ e[0], e[1], e[2] };
+        // parede com a face virada para dentro saía preta: usa o lado que dá para fora
+        const frente = aberto(q, n);
+        if (frente < 0.25 and aberto(q, mul(n, -1)) > frente + 0.3) n = mul(n, -1);
+        const p = q + mul(n, 0.01);
         var ind: V = @splat(0); var open: f32 = 0;
         // sol: 2 amostras bastam; só faz mais 2 na beira da sombra
         var direct = sun(p, n); const um = direct[0]; const dois = sun(p, n); direct += dois;
@@ -161,7 +171,7 @@ export fn bake(count: u32, rays: u32, first: u32) void {
         }
         const k: f32 = @floatFromInt(rays);
         const ao = 0.55 + 0.45 * open / k;
-        const c = mul(direct, 0.25) + mul(ind, ao / k) + V{ 0.17, 0.17, 0.19 };
+        const c = mul(direct, 0.25) + mul(ind, ao / k) + V{ 0.25, 0.25, 0.28 };
         const o3: [3]f32 = c; for (o3, 0..) |x, j| e[j] = @min(255, @sqrt(x * 0.5) * 255);
     }
 }

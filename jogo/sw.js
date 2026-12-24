@@ -1,7 +1,7 @@
 // guarda o jogo no aparelho; arquivo pesado só baixa de novo se mudar no servidor
-const NOME='arena-v6',PESADO=/\.(glb|webp|bin|bake|wasm|woff2|mp3)$/;
+const NOME='arena-v7',PESADO=/\.(glb|webp|bin|bake|wasm|woff2|mp3)$/;
 self.oninstall=()=>self.skipWaiting();
-self.onactivate=e=>e.waitUntil(Promise.all(['arena-v1','arena-v2','arena-v3','arena-v4','arena-v5'].map(n=>caches.delete(n))).then(()=>clients.claim()));
+self.onactivate=e=>e.waitUntil(Promise.all(['arena-v1','arena-v2','arena-v3','arena-v4','arena-v5','arena-v6'].map(n=>caches.delete(n))).then(()=>clients.claim()));
 const marca=r=>r.headers.get('etag')||r.headers.get('last-modified')||r.headers.get('content-length');
 async function responder(req){
  const u=new URL(req.url),c=await caches.open(NOME),salvo=await c.match(req.url);
