@@ -5,8 +5,8 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {ARMAS,arma,MODELOS,base,personagem,fuzilDe,maos,leve} from './armas.js';
 import {conectar,NPCS} from './net.js';
 import {olho,suave} from './mira.js';
-import {otimizar,visiveis,aparece,janela,contagem,ajuste} from './otim.js';
-import {impostores,sombra,porSombra,corpo} from './extra.js';
+import {otimizar,visiveis as visiveis_,aparece,janela,contagem,ajuste} from './otim.js';
+import {impostores,sombra,porSombra as porSombra_,corpo} from './extra.js';
 import {criarTerceira} from './terceira.js';
 import {criarSons}from './sons.js';
 import {criarBots}from './bots.js';
@@ -26,9 +26,12 @@ import {criarOpcoes} from './opcoes.js';
 import {criarExtras} from './extras.js';
 import {criarArsenal} from './arsenal.js';
 import {montarMenu} from './menu.js';
+import {P,botaoResumo} from './perf.js';
+const visiveis=P.f('Corte de oclusão',visiveis_),porSombra=P.f('Sombras dos personagens',porSombra_);
 let seguro=false;try{seguro=sessionStorage.getItem('carregando')==='1';sessionStorage.setItem('carregando','1')}catch{}
 const S=criarSons(),trilha=criarTrilha(),podio=criarPodio(),rotulos=criarNomes();let ambiente=null,fila=0,impacto=0,faseM=0;
 const X=criarExtras(S);
+rotulos.mostra=P.f('Nomes dos jogadores',rotulos.mostra);X.quadro=P.f('HUD e avisos',X.quadro);X.anima=P.f('Animação extra',X.anima);impostores.mostrar=P.f('Impostores',impostores.mostrar);
 let nick='';try{nick=localStorage.getItem('nick')||''}catch{}
 const inicia=()=>{try{ac??=new AudioContext();ac.resume();S.ligar(ac);trilha.ligar(ac)}catch{}};addEventListener('pointerdown',inicia);
 let yawS=0,apertou=0,miraS=0,faseS=0,bate=0,girou=0,cansaco=0,vidaS=100,recS=0;const passoS=[0,0,0,0,0,0,0,0],antes=[],fogoS=[0,0,0,0,0,0,0,0],vivoS=[];
@@ -52,6 +55,7 @@ const ceu=await new THREE.TextureLoader().loadAsync('luz/ceu.webp');ceu.mapping=
 const light=()=>new THREE.HemisphereLight(0xdfeaff,0x6a5a48,1.5);scene.add(light());
 
 const {instance:{exports:W}}=await motor;
+const simW=P.f('Motor: simulação',(...a)=>W.sim(...a)),stepW=P.f('Motor: passo do jogo',(...a)=>W.step(...a));
 const F=(p,l)=>new Float32Array(W.memory.buffer,p,l);
 // a memória do motor é fixa: as visões são criadas uma vez só
 const ents=F(W.ents(),64),game=F(W.game(),8),linhas=Array.from({length:8},(_,i)=>ents.subarray(i*8,i*8+8));
@@ -65,7 +69,7 @@ const loading=(async()=>{
   if(!n){n=new THREE.MeshLambertMaterial({name:m.name,map:m.map,color:m.color,side:m.side,alphaTest:m.alphaTest,transparent:m.transparent,opacity:m.opacity,vertexColors:m.vertexColors,normalMap:movel?null:m.normalMap,emissive:m.emissive,emissiveMap:m.emissiveMap,aoMap:m.aoMap});if(m.map)n.colorNode=corComClarao;troca.set(m,n)}o.material=n});map.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false});
  const T=F(W.tris(),2600000),v=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],e=new THREE.Triangle();let n=0;
  map.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,I=o.geometry.index,N=I?I.count:p.count;for(let i=0;i<N&&n<2599990;i+=3){v.forEach((q,j)=>q.fromBufferAttribute(p,I?I.getX(i+j):i+j).applyMatrix4(o.matrixWorld));if(e.set(...v).getArea()<.0004)continue;for(const q of v){T[n++]=q.x;T[n++]=q.y;T[n++]=q.z}}});
- W.load(n);camera3=criarTerceira(T,n);reforco=criarBots(camera3.parede);HUD.mapa(T,n);fisica=criarFisica(scene,camera3.parede);mapa3d=map;[luz]=await Promise.all([criarLuz(map),texturas(map,cfg.hd,cfg.tex)]);
+ W.load(n);camera3=criarTerceira(T,n);camera3.parede=P.f('Raios nas paredes',camera3.parede);reforco=criarBots(camera3.parede);HUD.mapa(T,n);fisica=criarFisica(scene,camera3.parede);fisica.passo=P.f('Física dos corpos',fisica.passo);mapa3d=map;[luz]=await Promise.all([criarLuz(map),texturas(map,cfg.hd,cfg.tex)]);
  await iluminar();otimizar(map);box=true;
 })();
 // 1º o bake que vem pronto; 2º o que já foi calculado aqui; 3º calcula (retoma de onde parou)
@@ -116,6 +120,7 @@ function impactos(dt,pular){const E=ents;for(let i=0;i<8;i++){const b=i*8,hp=E[b
    const c=i?deitado[i]:morto_;if(c){const x=c.P[0]-preso[i][0],z=c.P[2]-preso[i][1],r=Math.hypot(x,z);if(r>.01){orig.set(preso[i][0],E[b+1]+.3,preso[i][1]);dirC.set(x/r,0,z/r);if(!camera3||camera3.parede(orig,dirC,r+.15)>=r+.15)preso[i]=[c.P[0],c.P[2]]}}
    E[b]=preso[i][0];E[b+2]=preso[i][1];E[b+7]=0;}}
  puloAntes=pular}
+colidir=P.f('Colisão entre corpos',colidir);impactos=P.f('Impactos e quedas',impactos);renascer=P.f('Renascimento',renascer);
 let terceira=false;try{terceira=localStorage.getItem('terceira')==='1'}catch{}
 let eu=null,reforco=null,camera3=null,euX=0,euZ=0,euW=0;
 const botao3=document.createElement('button');botao3.className='t';botao3.id='tv';botao3.hidden=true;botao3.textContent='3ª';botao3.setAttribute('aria-label','Trocar entre 1ª e 3ª pessoa');botao3.style.cssText='left:56px;top:8px;width:40px;height:40px';document.body.append(botao3);
@@ -130,11 +135,12 @@ const gun=(async()=>{const[as,ms]=await Promise.all([Promise.all(ARMAS.map(a=>ar
  armas=as;armas.forEach((a,i)=>a.olho=olho(a,i===2));const dados=armas.map(maos),fuzis=armas.map(fuzilDe);HUD.armas(fuzis,ARMAS);const rec=ARMAS.map(a=>a.rec);
  const npc=movel?await Promise.all(ms.map(leve)):ms;
  const fz=movel?await Promise.all(fuzis.map(async f=>({g:await leve(f.g),c:f.c}))):fuzis;
- const criar=c=>{const p=personagem(npc[c],c,fz,dados,rec);p.g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(p.g);const s=sombra(scene),um=p.g.updateMatrixWorld;p.g.updateMatrixWorld=f=>{if(p.g.visible)um.call(p.g,f)};return{...p,c,s,far:impostores.sprite(scene),bit:0,acc:0,x:0,z:0,w:0}};
+ const criar=c=>{const p=personagem(npc[c],c,fz,dados,rec);p.anima=P.f('Animação dos personagens',p.anima);p.g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(p.g);const s=sombra(scene),um=p.g.updateMatrixWorld;p.g.updateMatrixWorld=f=>{if(p.g.visible)um.call(p.g,f)};return{...p,c,s,far:impostores.sprite(scene),bit:0,acc:0,x:0,z:0,w:0}};
  montar=()=>{if(eu){if(eu.c===meu%3)return;scene.remove(eu.g,eu.far,eu.s)}eu=criar(meu%3)};
  avatares=Array.from({length:8},(_,g)=>criar(g%3));impostores.gerar(R,avatares.slice(0,3));corpos=npc.map(corpo);for(const c of corpos){scene.add(c.g);const um=c.g.updateMatrixWorld;c.g.updateMatrixWorld=f=>{if(c.g.visible)um.call(c.g,f)}}montar();equipar(qual)})();
 equipar(0);
 let aim=0,aiming=0,mira=0,lente=0;
+cine.render=P.f('Envio do desenho',cine.render);
 const campo=new THREE.Frustum(),mat4=new THREE.Matrix4(),bola=new THREE.Sphere(new THREE.Vector3(),1.2);
 const touch=matchMedia('(pointer:coarse)').matches,keys={},id=Math.random().toString(36).slice(2);
 let yaw=0,pitch=0,pulou=false,fire=0,end=0,t0=performance.now(),wasReload=false,joy=[0,0],jump=0,reload=0;
@@ -205,7 +211,7 @@ const snapshot=d=>{const novo=d.match!==match,troquei=d.you!==meu;
  srv=d;meu=d.you;const antigo=slots,copia=linhas.map(l=>l.slice());slots=[meu,...[0,1,2,3,4,5,6,7].filter(g=>g!==meu)];
  // se meu lugar mudou, cada um leva a própria posição para a nova linha do motor
  if(troquei)for(let i=1;i<8;i++){const j=antigo.indexOf(slots[i]);if(j>0)linhas[i].set(copia[j])}
- npcs=0;if(rede?.host)for(let i=1;i<8;i++)if(d.players[slots[i]].npc)npcs|=1<<i;W.sim(npcs);
+ npcs=0;if(rede?.host)for(let i=1;i<8;i++)if(d.players[slots[i]].npc)npcs|=1<<i;simW(npcs);
  montar();const eu_=d.players[meu],e=ents;
  if(novo||troquei||!play){match=d.match;mortes=eu_.deaths;d.players.forEach((p,g)=>mortesDe[g]=p.deaths);begin(meu)}
  else{if(eu_.deaths>mortes){e[4]=0;e[6]=3.1}else if(e[4]>0&&eu_.hp>0){if(eu_.hp<e[4]){e[7]=.5;kick+=.02}e[4]=eu_.hp}mortes=eu_.deaths}
@@ -219,7 +225,7 @@ const sincroniza=dt=>{const E=ents;for(let i=1;i<8;i++){const p=jogador(slots[i]
 const tirosDosNpcs=()=>{const H=F(W.npcHits(),17);for(let q=0;q<H[0];q++)if(!caido[H[1+q*2]]&&(reforco?.viu(H[1+q*2])??true))tirosNpc.push([slots[H[1+q*2]],slots[H[2+q*2]]])};
 // aba escondida não desenha: o host continua movendo os NPCs pelo relógio em segundo plano
 const tique=dt=>{if(!document.hidden||!play||!rede?.host)return;sincroniza(dt);if(srv.phase!==2)return;
- game[0]=2;game[1]=srv.timer;W.step(dt,0,0,yaw,pitch,0,0,0);reforco?.(dt,ents,npcs,true);renascer();impactos(dt,0);colidir();tirosDosNpcs()};
+ game[0]=2;game[1]=srv.timer;stepW(dt,0,0,yaw,pitch,0,0,0);reforco?.(dt,ents,npcs,true);renascer();impactos(dt,0);colidir();tirosDosNpcs()};
 let visto=0,delay=0,shown=0,pending=false,quadros=0,soma=0,ultimo=0,hud=0;
 const measure=start=>{if(pending||quadros%30)return;pending=true;const done=()=>{delay=performance.now()-start;pending=false};
  const dev=R.backend.device,g=R.backend.gl;if(dev)dev.queue.onSubmittedWorkDone().then(done);else{const s=g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE,0);g.flush();const poll=()=>{if(g.getSyncParameter(s,g.SYNC_STATUS)===g.SIGNALED){g.deleteSync(s);done()}else setTimeout(poll,4)};setTimeout(poll,4)}};
@@ -245,7 +251,7 @@ function facada(){const E=ents,de=new THREE.Vector3(E[0],E[1]+.6,E[2]);for(let j
   hits.push([slots[j],100,1]);dirT[j]=[x/d,z/d];altT[j]=.6;forcaM[j]=2.4;return slots[j]}return null}
 const AR=criarArsenal(scene,S,explodir,facada);
 let tiroT=0,levanta=0,abertura=4,lenteAntes=-1,uh=0,lentos=0,bons=0;
-let falhas=0;const laco=t=>{if(assando||!quadro(t,!play?30:cfg.fps))return;if(!play){zm.hidden=true;trilha.passo(0,0);rotulos.esconde();podio.some()}ritmo(t);const start=performance.now(),dt=Math.max(.001,Math.min(.05,(t-t0)/1000));t0=t;
+let falhas=0;const laco=t=>{if(assando||!quadro(t,!play?30:cfg.fps))return;if(!play){zm.hidden=true;trilha.passo(0,0);rotulos.esconde();podio.some()}ritmo(t);if(play&&$('menu').hidden)P.ini();const start=performance.now(),dt=Math.max(.001,Math.min(.05,(t-t0)/1000));t0=t;
  if(!play){janela.x=janela.y=1;flashO=0;clarao(cam,0,0,false);vm.visible=false;mira=aim=lente=0;$('luneta').style.visibility='hidden';for(const o of[...avatares,...corpos,...(eu?[eu]:[])]){o.g.visible=false;if(o.s)o.s.visible=false}if(box&&$('carga')){const a=t*.00006;cam.position.set(Math.cos(a)*30,11+Math.sin(a*2)*4,Math.sin(a)*30);cam.lookAt(0,2,0);visiveis(R,cam);cine.giro.value.set(0,0);cine.zoom.value=cine.dano.value=0;desenha()}return}
  const E=ents,G=game;if($('hud').hidden){$('hud').hidden=$('top').hidden=$('mid').hidden=false}
  sincroniza(dt);
@@ -253,7 +259,7 @@ let falhas=0;const laco=t=>{if(assando||!quadro(t,!play?30:cfg.fps))return;if(!p
  const f=(keys.KeyW|0)-(keys.KeyS|0)-joy[1],s=(keys.KeyD|0)-(keys.KeyA|0)+joy[0],run=!aiming&&(keys.ShiftLeft||-joy[1]>.92),lento=(1-.45*aim)*(1-.45*ferido)*(E[4]<35?.85:1);ferido=Math.max(0,ferido-dt*.6);
  let chaoM=0;for(let i=1;i<8;i++)if(caido[i])chaoM|=1<<i;W.down?.(chaoM);
  const pular=(keys.Space|0)|jump,chao_=caido[0]>0,vel_=chao_?0:lento*(run?.74:1);
- W.step(dt,f*vel_,s*vel_,yaw,pitch,chao_?0:fire,chao_||puloAntes&&!vyS?0:pular,(keys.KeyR|0|reload)|(run?2:0));
+ stepW(dt,f*vel_,s*vel_,yaw,pitch,chao_?0:fire,chao_||puloAntes&&!vyS?0:pular,(keys.KeyR|0|reload)|(run?2:0));
  renascer();impactos(dt,pular);colidir();
  const[ph,tm,ammo,rl,shot,hit]=G;
  const final=ph===2&&G[1]<=24?1:0,batida=trilha.passo(ph,G[1])*(final?1:.35);if(shot)trilha.abaixa();impacto*=Math.exp(-dt*5);
@@ -371,7 +377,8 @@ let falhas=0;const laco=t=>{if(assando||!quadro(t,!play?30:cfg.fps))return;if(!p
  for(const id of['hud','top','mid','x'])$(id).style.visibility=cena?'hidden':'';
  if(cena){janela.x=janela.y=1;visiveis(R,cam)}desenha();measure(start)};
 montarMenu();
-R.setAnimationLoop(t=>{try{laco(t)}catch(e){console.error(e);if(falhas++<3)$('fps').textContent='Erro: '+String(e.message||e).slice(0,120)}});
+botaoResumo(()=>({API,cfg,escala,info:R.info.render,blocos:`${contagem.v}/${contagem.t}`}));
+R.setAnimationLoop(t=>{try{laco(t);P.fim()}catch(e){console.error(e);if(falhas++<3)$('fps').textContent='Erro: '+String(e.message||e).slice(0,120)}});
 // a placa de vídeo caiu: reabre no modo seguro
 R.backend.device?.addEventListener('uncapturederror',e=>{console.error(e.error.message);if(!seguro){try{sessionStorage.setItem('semgpu','1');sessionStorage.removeItem('carregando')}catch{}location.reload()}});
 R.backend.device?.lost.then(i=>{if(i.reason==='destroyed')return;try{sessionStorage.setItem('semgpu','1')}catch{}location.reload()});
