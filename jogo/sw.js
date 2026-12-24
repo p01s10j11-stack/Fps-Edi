@@ -17,7 +17,7 @@ async function baixar(diz){const c=await caches.open(NOME),r=await lista(),m=awa
 async function atualizar(diz){const c=await caches.open(NOME),tmp=await caches.open('arena-tmp'),r=await lista(),m=await r.clone().json(),s=await c.match(base('arquivos.json')),antigo=s?await s.json():{},trocas=[];
  await varios(Object.keys(m),async p=>{const u=base(p),salvo=await c.match(u,{ignoreSearch:true});
   if(salvo&&PESADO.test(p)&&(antigo[p]===m[p]||(!antigo[p]&&await resumo(salvo)===m[p])))return;
-  const x=await fetch(u,{cache:'reload'});if(x.status!==200)throw Error(p);
+  const x=await fetch(u,{cache:'reload'});if(x.status!==200||await resumo(x.clone())!==m[p])throw Error(p);
   if(salvo&&!PESADO.test(p)&&await resumo(await c.match(u,{ignoreSearch:true}))===await resumo(x.clone()))return;
   await tmp.put(u,x);trocas.push(u)});
  // só troca depois que tudo baixou
