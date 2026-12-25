@@ -1,0 +1,23 @@
+// tela de opções: barras de arrastar e botões; tudo aplica na hora e fica salvo
+import {PRE} from './config.js';
+const $=id=>document.getElementById(id);
+// [chave, título, [[valor,rótulo]...], colunas]
+const GRUPOS=[
+ ['tex','Nitidez ao longe',[[1,'Simples'],[4,'4x'],[8,'8x'],[16,'16x']],2],
+ ['fps','Limite de FPS',[[30,'30'],[60,'60'],[0,'Livre']],3]];
+const LIGA=[['aa','Suavizar bordas'],['flash','Clarão do tiro'],['auto','Resolução automática'],['sombra','Sombras (pesado)'],['luz','Relevo Ultra']];
+export function criarOpcoes(cfg,mudou){
+ const botao=(k,v,r)=>`<button type="button" data-k="${k}" data-v="${v}">${r}</button>`;
+ $('or').innerHTML=`<label>Resolução <output id="vres"></output><input id="ores" type="range" min="40" max="150" step="5"></label>
+<label>Distância de visão <output id="vdist"></output><input id="odist" type="range" min="60" max="200" step="10"></label>
+<h2>Gráficos</h2><div class="gr c4">${['Baixo','Médio','Alto','Ultra'].map((r,i)=>botao('pre',i,r)).join('')}</div>
+${GRUPOS.map(([k,t,l,c])=>`<h2>${t}</h2><div class="gr c${c}">${l.map(([v,r])=>botao(k,v,r)).join('')}</div>`).join('')}
+<h2>Outras</h2><div class="gr c2">${LIGA.map(([k,r])=>botao(k,'t',r)).join('')}</div>`;
+ const pintar=()=>{$('ores').value=cfg.res;$('vres').textContent=cfg.res+'%';$('odist').value=cfg.dist;$('vdist').textContent=cfg.dist+' m';
+  const pre=PRE.findIndex(p=>Object.entries(p).every(([k,v])=>cfg[k]==v));
+  for(const b of $('or').querySelectorAll('button')){const{k,v}=b.dataset,on=k==='pre'?pre===+v:v==='t'?!!cfg[k]:cfg[k]===+v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}};
+ const feito=()=>{pintar();mudou()};
+ for(const[id,k]of[['ores','res'],['odist','dist']]){$(id).oninput=()=>{cfg[k]=+$(id).value;pintar()};$(id).onchange=feito}
+ $('or').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{k,v}=b.dataset;
+  if(k==='pre')Object.assign(cfg,PRE[+v]);else cfg[k]=v==='t'?+!cfg[k]:+v;feito()};
+ pintar()}
